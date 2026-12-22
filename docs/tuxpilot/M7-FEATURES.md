@@ -126,8 +126,8 @@ commercial or closed-source use. Redistributions must keep its notice and the ac
 licensed under a custom license requiring permission for use." A project that uses it must visibly mention "This
 project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring
 permission for use." A copy is in [`tuxpilot/sunnypilot/LICENSE.md`](../../tuxpilot/sunnypilot/LICENSE.md). It also
-covers `tuxpilot/system/hardware/max_time_offroad.py`. Every ported file keeps sunnypilot's header. Open point for
-the owner: add the visible acknowledgment (e.g. to the README credits).
+covers `tuxpilot/system/hardware/max_time_offroad.py`. Every ported file keeps sunnypilot's header. The visible
+acknowledgment is in the top-level README header and in `docs/tuxpilot/README.md` Credits.
 
 ## Tests
 

@@ -2,6 +2,7 @@
 > **TuxPilot 🐧**: a personal fork of openpilot for an MG4 EV (2022) on a comma four. It is stock openpilot
 > plus [Lukas Lötkolben's MG4 port](https://github.com/lukasloetkolben/opendbc), kept close to upstream.
 > Fork docs, roadmap and credits: [`docs/tuxpilot/`](docs/tuxpilot/README.md).
+> This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use.
 > The upstream openpilot README follows unchanged.
 <!-- tuxpilot:end -->
 

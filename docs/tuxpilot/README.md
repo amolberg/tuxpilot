@@ -11,7 +11,7 @@ are a joke on the surface only. Underneath, TuxPilot stays as close to stock ope
   - `tuxpilot/` holds openpilot-side code (tools, services, UI glue).
   - `opendbc_repo/opendbc/car/mg/` holds car-port changes (in the `amolberg/opendbc` `tuxpilot` branch).
   - `docs/tuxpilot/` holds all docs, specs, proposals and the progress ledger.
-- Selected features cherry-picked from upstream and from sunnypilot (MIT), one feature per commit,
+- Selected features cherry-picked from upstream and from sunnypilot (custom MIT-style licence, see Credits), one feature per commit,
   attribution kept.
 
 ## What TuxPilot is not
@@ -49,10 +49,16 @@ are a joke on the surface only. Underneath, TuxPilot stays as close to stock ope
 - **MG4 EV port** (DBC, car state, radar, lateral, longitudinal, panda safety) by
   [Lukas Lötkolben](https://github.com/lukasloetkolben) (`lukasloetkolben/openpilot` `mg-4`,
   `lukasloetkolben/opendbc` `mg4-ev-*`).
-- **sunnypilot** by the [sunnypilot](https://github.com/sunnypilot/sunnypilot) contributors, MIT
-  license. Any code taken from sunnypilot keeps its copyright header, and its commit links the source.
+- **sunnypilot** by Haibin Wen, SUNNYPILOT LLC and the [sunnypilot](https://github.com/sunnypilot/sunnypilot)
+  contributors. sunnypilot's own code is under a **custom MIT-style licence** (their `LICENSE.md`, copied to
+  [`tuxpilot/sunnypilot/LICENSE.md`](../../tuxpilot/sunnypilot/LICENSE.md)), not plain MIT: commercial, for-profit
+  or closed-source use needs their written permission. TuxPilot is non-commercial and open source. Ported files
+  keep their headers, and each commit links its source. Required acknowledgments:
+  *"This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."* and *"This software is licensed under a custom license requiring permission for use."*
 - Tux the penguin was created by Larry Ewing with The GIMP. Any TuxPilot mascot will be an original
   drawing inspired by it, not the original artwork.
 
-TuxPilot is distributed under the same MIT license as openpilot (see [`/LICENSE`](../../LICENSE)).
+openpilot's code and TuxPilot's own code are under the MIT license (see [`/LICENSE`](../../LICENSE)). Code ported
+from sunnypilot (`tuxpilot/sunnypilot/**`, `tuxpilot/system/hardware/max_time_offroad.py`) stays under sunnypilot's
+custom licence ([`tuxpilot/sunnypilot/LICENSE.md`](../../tuxpilot/sunnypilot/LICENSE.md)).
 Like openpilot, it is alpha-quality driver-assistance software: the driver stays responsible at all times.

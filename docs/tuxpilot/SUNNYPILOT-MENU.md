@@ -347,7 +347,10 @@ Next, tied to M2 (BSM): auto lane change timer + BSM wait (#7, #9).
 
 ## 5. Attribution and process
 
-- sunnypilot is **MIT**. Keep the sunnypilot copyright header on every file taken
+- **Correction (M7):** sunnypilot's own code is under a **custom MIT-style licence** (`LICENSE.md` in their repo,
+  copy in `tuxpilot/sunnypilot/LICENSE.md`), not plain MIT. It requires permission for commercial or
+  closed-source use, plus the acknowledgments now in the README credits and the top-level README header.
+  Keep the sunnypilot copyright header on every file taken
   (`Copyright (c) 2021-, Haibin Wen, sunnypilot, and a number of other contributors.`), and keep `LICENSE.md`
   credit (README Credits already names sunnypilot).
 - **One feature per commit.** The commit message names the feature and links the source:
