@@ -149,4 +149,5 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"BlinkerMinLateralControlSpeed", {PERSISTENT, INT, "20"}},  // mph, or km/h with IsMetric
     {"BlinkerPauseLateralControl", {PERSISTENT, INT, "0"}},  // 0 = off, 1 = on
     {"MaxTimeOffroad", {PERSISTENT, INT, "1800"}},  // minutes, 0 = no limit
+    {"RoadEdgeLaneChangeEnabled", {PERSISTENT, BOOL, "0"}},
 };
