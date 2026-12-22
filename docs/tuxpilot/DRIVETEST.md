@@ -7,9 +7,14 @@ A candidate build to install on the comma four for one capture drive. It replace
 
 ## What's in this build (vs `mg-4-custom`)
 
-Base: stock openpilot 1.0.1 + Lukas Lötkolben's MG4 port `mg4-ev-20261111` (opendbc `amolberg/opendbc` `tuxpilot`
-`5ab73f11`, panda = commaai pin, unchanged). That's the same car port and safety as
-`mg-4-custom`: no panda/safety, steering-limit, acceleration-limit or CAN-send changes.
+Base: stock openpilot 1.0.1 + Lukas Lötkolben's MG4 port `mg4-ev-20261111`, plus **MADS v1 (default off)**.
+- opendbc: `amolberg/opendbc` `tuxpilot-mads` `0f6c68b2` = the `tuxpilot` car port `5ab73f11` + the MADS safety core.
+  The MG4 safety mode (`mg_canfd.h`), the steering/acceleration limits and what is sent to the car are unchanged.
+- panda: `amolberg/panda` `tuxpilot-mads` `98c6483` = commaai's pin + the MADS firmware hunks (heartbeat, health
+  byte, MPU guard).
+
+With `Mads` off (the default), MADS was reviewed line by line and tested to behave exactly like stock (a
+differential test of the safety code, plus a full-route replay).
 
 | Change | Active by default? | Effect |
 |---|---|---|
@@ -17,17 +22,19 @@ Base: stock openpilot 1.0.1 + Lukas Lötkolben's MG4 port `mg4-ev-20261111` (ope
 | Wheel speeds published from the car (`carState.wheelSpeeds`) | yes | Logged only. openpilot's controls don't use it |
 | Blind-spot scaffold | **no** (hard-off in code) | Always "no car in blind spot", the same as today. This drive is for collecting the data to turn it on |
 | Five sunnypilot features (max time offroad, blinker pause, road-edge lane-change block, quiet mode, green light / lead departure chime) | **no** (params default to stock) | Turn them on one by one in step 4 |
-| Car-screen bridge (`tuxbridged`) | **no** (`TuxBridgeEnabled` = 0) | Optional step 5 |
+| Car-screen bridge (`tuxbridged`) | **no** (`TuxBridgeEnabled` = 0) | Optional step 6 |
+| MADS v1: steering can stay on when speed control drops | **no** (`Mads` = 0) | Step 5, only after the other steps. Approved for this drive test only |
+| Panda firmware from the `amolberg/panda` fork | **yes** (it has to be) | **The panda reflashes on the first start** (the health packet changed). With `Mads` = 0 its safety behaviour is stock |
 
 **Car port: deliberately the current one.** This build uses exactly the MG4 car port that `mg-4-custom` runs
-(Lukas Lötkolben's `mg4-ev-20261111`, opendbc `5ab73f11` = `mg-4-custom`'s `42904d39` + two read-only TuxPilot
-commits). It is **not** built on the sync branch `tuxpilot-sync-20261222` (Lukas's newer `mg4-ev-20261203`). The
+(Lukas Lötkolben's `mg4-ev-20261111`: `mg-4-custom`'s opendbc `42904d39` + two read-only TuxPilot commits + the MADS
+core, which is off by default). It is **not** built on the sync branch `tuxpilot-sync-20261222` (Lukas's newer `mg4-ev-20261203`). The
 newer port changes how stock ACC engagement is detected (sync doc E2), when cruise counts as available (E3), and drops
 the ACC fault alert (E5). Those changes need their own separate car check, so they must not be mixed into this test.
 Anything you notice here is about TuxPilot's additions, not about a new car port.
 
-**Not in this build:** MADS (still in review on `tuxpilot-mads`), the Lukas `mg4-ev-20261203` sync
-(`tuxpilot-sync-20261222`, recommendation: wait), and confirmed blind-spot detection.
+**Not in this build:** the Lukas `mg4-ev-20261203` sync (`tuxpilot-sync-20261222`, waiting for the owner's
+answers), and confirmed blind-spot detection.
 
 ## Before you start
 
@@ -42,6 +49,9 @@ Anything you notice here is about TuxPilot's additions, not about a new car port
 
 1. On the comma: Settings → Software → Uninstall (or the device maintainer reinstalls). Enter the install URL above.
    The first boot builds the software on the device. That takes several minutes, with a spinner.
+   **The panda firmware then reflashes automatically** (this build's panda fork changes the health packet, so
+   `pandad` updates it). That takes up to a minute. Keep the device powered and don't unplug it. It happens again
+   when you roll back to `mg-4-custom`.
 2. Checks, car on, parked:
    - The home screen shows **TuxPilot** with the openpilot version `1.0.1` underneath.
    - Settings → **tuxpilot** opens the About page: the mascot waves, the tagline **sudo drive**, versions and credits.
@@ -75,14 +85,40 @@ no restart. Details: [M7-FEATURES.md](M7-FEATURES.md).
 
 To put a feature back to stock, write the default value from the table (or `rm` the file and reboot).
 
-### 5. Optional: car-screen bridge (head unit app)
+### 5. MADS (only after steps 1–4 went fine; empty lot first, passenger present)
+
+MADS lets steering stay on while speed control is off. This build has v1 with fixed settings: **engaging cruise
+engages steering too, and steering stays on when speed control drops** (SET to cancel, or the stock ACC dropping
+out). **The brake turns both off.** Parking (P) or turning the car off also ends it. There is no separate steering
+button on the MG4.
+
+1. Parked, offroad: `echo -n 1 > /data/params/d/Mads`. It's read at the **next onroad start**, so turn the car off
+   and on again. (`MadsSteeringMode` and `MadsUnifiedEngagementMode` exist, but v1 on the MG4 forces them to 2 =
+   brake disengages and 1 = unified engagement.)
+2. **Empty lot, low speed:**
+   - Engage as usual. Steering and speed both work.
+   - Press SET to cancel speed control. Steering must **stay on**, with the "Steering still on / Control your speed"
+     alert and sound. The comma shows the lateral-only state (cyan, dimmed speed icons).
+   - Check that the car really steers now (MG4 EPS with ACC in standby/off is **unverified**). Watch for any steering
+     or LKA fault on the cluster.
+   - Press the brake: steering and speed both turn off with the normal disengage sound.
+   - With stock ACC: let the ACC drop out by itself, if you can do so safely. Steering stays on with a warning
+     sound.
+3. Only if 2 was clean: a short normal-road drive with MADS on. Driver monitoring works as when engaged. Note any
+   camera "hands on wheel" nag or fault.
+4. Turn it off: `echo -n 0 > /data/params/d/Mads`, then the next onroad start.
+
+Everything that only the car can prove is listed in
+[0001-mads-mg4-REVIEW.md](proposals/0001-mads-mg4-REVIEW.md#what-only-the-car-can-prove).
+
+### 6. Optional: car-screen bridge (head unit app)
 
 Only if the MG Utility plugin build is ready. Parked: turn on comma tethering, then
 `echo -n 1 > /data/params/d/TuxBridgeEnabled` and pair with `python -m tuxpilot.bridge.pair` (from
 `/data/openpilot`). Full steps: [M10-BRIDGE.md](M10-BRIDGE.md). It is read-only and can't change anything in the
 car. Turn it off with `echo -n 0 > /data/params/d/TuxBridgeEnabled`.
 
-### 6. After the drives
+### 7. After the drives
 
 - The maintainer pulls the **rlogs** of every route (full CAN logs), plus the voice memo / CSV (see capture
   "After the drive").
@@ -167,7 +203,7 @@ Do each one **3 times**, with ~3 s between on and off, and say the label each ti
    ```bash
    cd /data/params/d && rm -f QuietMode MaxTimeOffroad BlinkerPauseLateralControl BlinkerMinLateralControlSpeed \
      BlinkerLateralReengageDelay RoadEdgeLaneChangeEnabled GreenLightAlert LeadDepartAlert \
-     TuxBridgeEnabled TuxBridgeInterface TuxBridgePairing TuxBridgeTokens
+     TuxBridgeEnabled TuxBridgeInterface TuxBridgePairing TuxBridgeTokens Mads MadsSteeringMode MadsUnifiedEngagementMode
    rm -rf /data/params/tuxbridge
    ```
    (`mg-4-custom` doesn't know these keys and ignores them, so this is only tidying up.)
@@ -177,7 +213,8 @@ Do each one **3 times**, with ~3 s between on and off, and say the label each ti
    cd /data/openpilot && git fetch origin mg-4-custom && git checkout -f -B mg-4-custom FETCH_HEAD \
      && git submodule update --init --recursive && sudo reboot
    ```
-   The first boot rebuilds (several minutes).
+   The first boot rebuilds (several minutes), and the panda reflashes back to the stock firmware (up to a
+   minute; keep it powered).
 3. Check: the home screen shows **openpilot** again (not TuxPilot), and Settings → Software shows branch `mg-4-custom`.
 
 Note: `installer.comma.ai/amolberg/<branch>` clones `github.com/amolberg/openpilot`, which redirects to the renamed
