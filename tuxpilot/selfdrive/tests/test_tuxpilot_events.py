@@ -1,4 +1,4 @@
-"""TuxPilot upstream-event additions (M7): enum ordinals, alert definitions and the selfdrived hooks."""
+"""TuxPilot upstream-event additions (M7, MADS): enum ordinals, alert definitions and the selfdrived hooks."""
 import importlib
 from pathlib import Path
 
@@ -14,7 +14,8 @@ EventName = log.OnroadEvent.EventName
 ROOT = Path(__file__).resolve().parents[3]
 
 # TuxPilot EventName values, in order. They must stay at the end of the enum.
-TUXPILOT_EVENTS = ["laneChangeRoadEdge", "e2eChime"]
+TUXPILOT_EVENTS = ["laneChangeRoadEdge", "e2eChime", "lkasEnable", "lkasDisable", "manualLongitudinalRequired", "cruiseDroppedLateralOn",
+                   "controlsMismatchLateral"]
 
 
 def test_tuxpilot_enum_values_at_end():
@@ -90,3 +91,24 @@ def test_selfdrived_e2e_chime_hook():
   assert "self.e2e_alerts = E2EAlertsHelper(param_thread=True)" in src
   hook = src.index("if self.e2e_alerts.update(self.sm, CS, self.enabled):")
   assert src.index("self.events.add(EventName.e2eChime)", hook) - hook < 100
+
+
+def test_mads_alerts():
+  from tuxpilot.sunnypilot.selfdrive.ui.quiet_mode import QUIET_MODE_MUTED
+  # resume after a silent pause: an ENABLE for the MADS state machine, without sound
+  assert set(EVENTS[EventName.lkasEnable]) == {ET.ENABLE}
+  assert EVENTS[EventName.lkasEnable][ET.ENABLE].audible_alert == AudibleAlert.none
+  # brake: the stock disengage
+  assert set(EVENTS[EventName.lkasDisable]) == {ET.USER_DISABLE}
+  assert EVENTS[EventName.lkasDisable][ET.USER_DISABLE].audible_alert == EVENTS[EventName.pcmDisable][ET.USER_DISABLE].audible_alert
+  # speed control ended while steering continues: always audible, never muted by quiet mode
+  for name, sound in ((EventName.manualLongitudinalRequired, AudibleAlert.prompt), (EventName.cruiseDroppedLateralOn, AudibleAlert.warningSoft)):
+    assert set(EVENTS[name]) == {ET.WARNING}
+    alert = EVENTS[name][ET.WARNING]
+    assert alert.audible_alert == sound and sound not in QUIET_MODE_MUTED
+    assert alert.alert_text_1 == "Steering still on" and alert.alert_text_2 == "Control your speed"
+    # above the LOW warnings, so another warning cannot hide it
+    assert alert.priority == Priority.MID and alert.duration > 0
+  mismatch = EVENTS[EventName.controlsMismatchLateral]
+  assert set(mismatch) == {ET.IMMEDIATE_DISABLE, ET.NO_ENTRY}
+  assert mismatch[ET.IMMEDIATE_DISABLE].audible_alert == AudibleAlert.warningImmediateSystem

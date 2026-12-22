@@ -153,4 +153,9 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"MaxTimeOffroad", {PERSISTENT, INT, "1800"}},  // minutes, 0 = no limit
     {"QuietMode", {PERSISTENT, BOOL, "0"}},
     {"RoadEdgeLaneChangeEnabled", {PERSISTENT, BOOL, "0"}},
+
+    // TuxPilot: MADS v1 (proposal 0001), off by default. Read once per onroad start
+    {"Mads", {PERSISTENT, BOOL, "0"}},
+    {"MadsSteeringMode", {PERSISTENT, INT, "2"}},  // 0 remain, 1 pause, 2 disengage; the MG4 v1 forces 2
+    {"MadsUnifiedEngagementMode", {PERSISTENT, BOOL, "1"}},  // the MG4 v1 forces 1
 };
