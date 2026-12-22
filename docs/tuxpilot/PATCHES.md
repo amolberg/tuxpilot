@@ -14,6 +14,7 @@ an upstream file. After a rebase or upstream sync, walk this list top to bottom 
 | `README.md` | Short TuxPilot header above the upstream text | Re-insert the block between `<!-- tuxpilot:begin -->` and `<!-- tuxpilot:end -->` at the top |
 | `openpilot/common/params_keys.h` | Param keys of the M7 sunnypilot features ([M7-FEATURES.md](M7-FEATURES.md)) | Re-add the block after the `// TuxPilot: sunnypilot features (M7)` comment at the end of `keys` (one line per key, same flags/type/default) |
 | `openpilot/system/hardware/power_monitoring.py` | M7 #25 Max time offroad: `MaxTimeOffroad` param replaces the fixed 30 h timer (logic in `tuxpilot/system/hardware/max_time_offroad.py`) | Import `max_time_offroad_exceeded` from `tuxpilot.system.hardware.max_time_offroad`; in `should_shutdown` replace `offroad_time > MAX_TIME_OFFROAD_S` with `max_time_offroad_exceeded(self.params, offroad_time, MAX_TIME_OFFROAD_S)` |
+| `openpilot/selfdrive/controls/controlsd.py` | M7 #10 Blinker pause lateral: pause lateral below a speed while one blinker is on (logic in `tuxpilot/sunnypilot/selfdrive/controls/lib/blinker_pause_lateral.py`) | Import `BlinkerPauseLateral`; at the end of `Controls.__init__` add `self.blinker_pause_lateral = BlinkerPauseLateral(param_thread=True)`; in `state_control`, directly after the stock `CC.latActive = ...` line add `CC.latActive = self.blinker_pause_lateral.apply(CS, CC.latActive)` (it may only turn lateral off; `test_controlsd_hook` checks the placement) |
 
 ## opendbc (`amolberg/opendbc`, branch `tuxpilot`)
 

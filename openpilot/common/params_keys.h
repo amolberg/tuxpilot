@@ -145,5 +145,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"Version", {PERSISTENT, STRING}},
 
     // TuxPilot: sunnypilot features (M7), see docs/tuxpilot/M7-FEATURES.md
+    {"BlinkerLateralReengageDelay", {PERSISTENT, INT, "0"}},  // seconds
+    {"BlinkerMinLateralControlSpeed", {PERSISTENT, INT, "20"}},  // mph, or km/h with IsMetric
+    {"BlinkerPauseLateralControl", {PERSISTENT, INT, "0"}},  // 0 = off, 1 = on
     {"MaxTimeOffroad", {PERSISTENT, INT, "1800"}},  // minutes, 0 = no limit
 };
