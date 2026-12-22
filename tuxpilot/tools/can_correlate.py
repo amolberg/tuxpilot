@@ -288,7 +288,7 @@ def render(results: dict[str, list[Score]], labels: dict[str, np.ndarray], dt: f
 
 def write_csv(results: dict[str, list[Score]], path: str, top: int) -> None:
   with open(path, "w", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(["label", "rank", "bus", "addr_hex", "dbc_name", "kind", "where", "dbc_signal", "mcc", "lag_s", "f1",
                 "frac_on", "flips", "also"])
     for nm, scores in results.items():

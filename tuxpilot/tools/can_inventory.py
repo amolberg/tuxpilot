@@ -242,7 +242,7 @@ def wall_str(log: CanLog, t: float) -> str:
 def write_csvs(stats: list[MsgStats], prefix: str, rare_max: int) -> list[str]:
   msg_csv, bit_csv = prefix + ".csv", prefix + "_bits.csv"
   with open(msg_csv, "w", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(["bus", "addr", "addr_hex", "dbc_name", "count", "rate_hz", "lens", "changing_bits", "rare_bits",
                 "counter_bits", "checksum_bits"])
     for st in stats:
@@ -250,7 +250,7 @@ def write_csvs(stats: list[MsgStats], prefix: str, rare_max: int) -> list[str]:
                   "/".join(map(str, st.lens)), int(st.changing.sum()), int(st.rare.sum()),
                   int(st.counter.sum()), int(st.checksum.sum())])
   with open(bit_csv, "w", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(["bus", "addr_hex", "bit", "byte", "bit_in_byte", "flips", "flip_ratio", "ones_frac", "flag",
                 "dbc_signal"])
     for st in stats:
@@ -262,7 +262,7 @@ def write_csvs(stats: list[MsgStats], prefix: str, rare_max: int) -> list[str]:
                     f"{st.ones[b]:.4f}", flag, sig_label(st, b)])
   rare_csv = prefix + "_rare.csv"
   with open(rare_csv, "w", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(["bus", "addr_hex", "dbc_name", "bits", "dbc_signals", "changes", "ones_frac", "change_times_s",
                 "carstate_match", "carstate_mcc", "carstate_lag_s"])
     for st in stats:
