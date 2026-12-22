@@ -496,7 +496,7 @@ class DriverMonitoring:
     dm.wheeltouchPolicyState.driverInteracting = self.driver_interacting
     return dat
 
-  def run_step(self, sm, demo=False):
+  def run_step(self, sm, demo=False, lat_only=False):
     if demo:
       car_speed = 30
       enabled = True
@@ -508,10 +508,12 @@ class DriverMonitoring:
       rpyCalib = [0., 0., 0.]
     else:
       car_speed = sm['carState'].vEgo
-      enabled = sm['selfdriveState'].enabled
+      # TuxPilot MADS: lateral-only (lat_only, from dmonitoringd) is monitored like engaged (sunnypilot 0102a1c704)
+      enabled = sm['selfdriveState'].enabled or lat_only
       wrong_gear = sm['carState'].gearShifter not in (car.CarState.GearShifter.drive, car.CarState.GearShifter.low)
       lowspeed = car_speed < self.settings._ALERT_MIN_SPEED
-      driver_engaged = sm['carState'].steeringPressed or sm['carState'].gasPressed
+      # TuxPilot MADS: in lateral-only the gas is the driver's speed control, not a sign of engagement (sunnypilot 452aa67581)
+      driver_engaged = sm['carState'].steeringPressed or (sm['carState'].gasPressed and not lat_only)
       brake_disengage_prob = sm['modelV2'].meta.disengagePredictions.brakeDisengageProbs[0] # brake disengage prob in next 2s
       steering_angle_deg = sm['carState'].steeringAngleDeg
       rpyCalib = sm['extrinsicsCalibration'].rpyCalib
