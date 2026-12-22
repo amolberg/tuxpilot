@@ -3,7 +3,7 @@
 Updated at every milestone. "Verified" says how each result was checked. The car runs `mg-4-custom`, which is
 untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 
-## Milestones (Phase 1 complete 2026-12-22; M6–M8 added after owner decisions; Phase 2 = M9–M12)
+## Milestones (Phase 1 complete 2026-12-22; M6–M8 added after owner decisions; Phase 2 = M9–M12; M13–M14 added after owner requests)
 
 | # | Milestone | Status | Commit (openpilot `tuxpilot` / opendbc `tuxpilot`) | Verified how |
 |---|---|---|---|---|
@@ -20,6 +20,8 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | M10 | Car bridge v1, read-only | DONE | `5033bd20c` (merge of `0196eb72d`, worker task 07) | `tuxbridged` (stdlib WebSocket + TLS, pinned cert, pairing → hashed tokens, rate limits, max 2 clients, binds the Wi-Fi interface only). It never publishes cereal, never touches CAN, and writes only its own pairing/token params (AST-checked by a test). Gated by `TuxBridgeEnabled` (default **off**). Contract `docs/tuxpilot/bridge/CONTRACT.md` + `schema/v1.json`, both generated from `tuxpilot/bridge/topics.py` with a drift test. PC mock: synthetic scenarios + route replay (`docs/tuxpilot/bridge/MOCK.md`). Lead re-ran the whole `tuxpilot/` suite after the merge: 272 passed, 2 skipped. Not run on the device (see M10-BRIDGE.md) |
 | M11 | Branding v1 | DONE (not rendered) | `409263b5a` | Home title "TuxPilot", the version line unchanged (upstream version visible), "TuxPilot starting", an About TuxPilot settings page (tagline **sudo drive**, versions, credits, sunnypilot acknowledgment), and an original flat penguin mascot with pilot goggles (`tuxpilot/assets/`, SVG + 64/96/180 px PNGs). **Review fix:** the assets were first stored in Git LFS, which the device can't fetch (it pulls LFS from comma's bucket). They are now plain blobs via a `.gitattributes` override, and `mascot_path()` falls back to no icon unless the file has the PNG magic (8 tests). Alerts and the onroad view are untouched. **No screenshot:** the mici UI needs native parts (msgq, raylib) that need a full build. Checked by `tuxpilot/tests/test_branding.py` and `ruff` |
 | M12 | Upstream sync prep | DONE on **review branches, NOT merged** | `tuxpilot-sync-20261222`: opendbc `e273665c` (Lukas `mg4-ev-20261203` + commaai `66b40028` + our commits), openpilot `49032d42b` (+ commaai master `104c687d8`). Doc: `docs/tuxpilot/sync/20261222.md` on that branch | **Recommendation: wait.** Steering is unchanged (158,792 identical steering frames in replay). But stock-ACC engagement moves to `0x1DA`, which stayed 0 on the public route, so openpilot might not engage with stock ACC. The safety accel max goes 1.0 → 1.5 m/s² (car code still requests ≤ 1.0), the accel encoding changes, the radar-brake handover moves from the panda to openpilot, and MG4 safety tests drop from 102 to 26. Coverage gate (84 %) and MISRA (14 findings in Lukas's code) fail on the new port. The worker's one safety edit (`4df4ab7e`: `enter_controls()`/`exit_controls()` instead of direct writes, needed for commaai's `test_globals`) is called out in the doc. 20 behaviour changes, line-referenced |
+| M13 | Mascot v2, animated (replaces the rejected v1) | DONE (**awaiting image review**; not rendered on a device) | `6094c5921` (merge of `ace46810b`, worker task 09) | Original penguin co-pilot: goggles pushed up, smug half-lids, head about 45 %, 2-tone shading, rim light. Rig of part SVGs + `rig.json` + 6 clips (`idle`, `wave`, `happy`, `thinking`, `sleep`, `alert-sad`) → PNG sprite sheets at 64/128/256 px + `sheets.json`, which are the same files for the comma four and the MG Utility plugin (`docs/tuxpilot/MASCOT-PLAYER.md`, timing `frame = floor(t*fps) mod n`). 4 render rounds kept in `docs/tuxpilot/mascot/rounds/` with notes; final `docs/tuxpilot/mascot/preview.png` + GIFs. Sheets 2.2 MB, docs 2.3 MB, **no Git LFS** (checked; the `.gitattributes` override also covers `docs/tuxpilot/mascot/`). Reproducible build (byte-identical, dev-only resvg/Pillow venv). The raylib player (`tuxpilot/ui/mascot.py`) is used on the About page (`wave` → `idle`) and the offroad "starting" view (`thinking`, 128 px sheet), never onroad/alerts. Missing or corrupt sheet → no icon. 25 player/asset tests; the whole `tuxpilot/` suite on the merged tree: 299 passed, 2 skipped |
+| M14 | Drive-test candidate | DONE | branch **`tuxpilot-drivetest`** = `tuxpilot` at this ledger commit; `DRIVETEST.md` `4549c8ec6` | `tuxpilot` only: MADS review branches are **not** merged (checked with `merge-base --is-ancestor` in both repos), so MADS is not included. [DRIVETEST.md](DRIVETEST.md): install URL `installer.comma.ai/amolberg/tuxpilot-drivetest`, contents vs `mg-4-custom`, test order, SSH params with stock defaults, capture checklist merged in, rollback to `mg-4-custom` (installer URL or SSH). `mg-4-custom` untouched |
 
 ## Summary of Phase 1
 
@@ -50,6 +52,7 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | `amolberg/tuxpilot` | `tuxpilot-mads` | `b3ad67c03` | MADS openpilot side, `.gitmodules` → amolberg/panda, gitlinks, REVIEW sheet (M9). Branched from `7493b9fc1`; merging needs two append-only conflict fixes (`params_keys.h`, `PATCHES.md`) |
 | `amolberg/opendbc` | `tuxpilot-sync-20261222` | `e273665c` | Lukas `mg4-ev-20261203` sync prep (M12) |
 | `amolberg/tuxpilot` | `tuxpilot-sync-20261222` | `49032d42b` | commaai master `104c687d8` + sync doc (M12) |
+| `amolberg/tuxpilot` | `tuxpilot-drivetest` | = `tuxpilot` (this ledger commit) | M14 drive-test candidate, for installing on the comma (not a code review branch) |
 
 ## Open questions for the owner
 
@@ -102,6 +105,12 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 22. **Car-bridge pairing without QR**: typed-code pairing must trust the certificate on first use (the user compares a
     short fingerprint). (a) accept for v1; (b) QR-only pairing.
 
+23. **Mascot v2 review** (M13, `docs/tuxpilot/mascot/preview.png`): (a) approved; (b) another design round (feedback
+    please); (c) approved, but also show the steering-wheel `pilot` pose somewhere (currently unused by any clip).
+24. **Drive test timing**: (a) install `tuxpilot-drivetest` as soon as the comma is back and do DRIVETEST.md;
+    (b) wait until MADS v1 is reviewed and merged, then re-cut `tuxpilot-drivetest` with MADS (MADS off by default)
+    and test both in one go.
+
 ## Blocked on car data
 
 | Item | Needs | Notes |
@@ -115,7 +124,7 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | MADS feasibility: does the MG4 EPS accept `LKA_CMD` while stock ACC is off/standby? | Owner test in an empty lot, only after an approved proposal | Safety-gated, no code before approval |
 | MADS v1 car checks (after review + merge) | Bench/parked, then an empty lot | The list is in the REVIEW sheet's "What only the car can prove" (EPS with ACC off/standby, brake-disengage feel, alert audibility, heartbeat/siren on the real panda) |
 | Car bridge on the device | Device + head unit | M10-BRIDGE.md: SCons build with the new keys, process gate, `wlan0`/hotspot binding, cert creation, CPU/RSS soak, Android 9 TLS + pinning, `quiet` vs real alerts |
-| Branding render | Device (or a full PC build) | M11 is not rendered. Check the title width, the About page and the mascot on the comma four screen |
+| Branding + mascot render | Device (or a full PC build) | M11/M13 are not rendered on the mici UI. Check the title width, the About page (`wave` → `idle`), the "starting" mascot, GPU texture memory (the 128 px sheets are 4096 px wide) and CPU while animating |
 | Lukas-sync stock-ACC engagement | Short stock-ACC drive with rlogs | Sync doc: the new port engages stock ACC from `0x1DA`, which stayed 0 on the public route |
 
 ## Worker threads
@@ -129,6 +138,7 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | [06-mads-v1](tasks/06-mads-v1.md) | `tuxpilot-wt/mads-{opendbc,panda,op}` / `tuxpilot-mads` | Pushed as review branches; trees kept for review fix-ups |
 | [07-car-bridge](tasks/07-car-bridge.md) | `tuxpilot-wt/bridge` / `wt/bridge` | Merged `5033bd20c`; worktree and branch removed |
 | [08-upstream-sync](tasks/08-upstream-sync.md) | `tuxpilot-wt/sync-{opendbc,op}` / `tuxpilot-sync-20261222` | Pushed as review branches; trees kept for review |
+| [09-mascot-v2](tasks/09-mascot-v2.md) | `tuxpilot-wt/mascot` / `wt/mascot` | Merged `6094c5921`; worktree and branch removed |
 
 ## Process notes
 
