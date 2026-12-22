@@ -153,4 +153,10 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"MaxTimeOffroad", {PERSISTENT, INT, "1800"}},  // minutes, 0 = no limit
     {"QuietMode", {PERSISTENT, BOOL, "0"}},
     {"RoadEdgeLaneChangeEnabled", {PERSISTENT, BOOL, "0"}},
+
+    // TuxPilot: car-screen bridge (M10), see docs/tuxpilot/M10-BRIDGE.md
+    {"TuxBridgeEnabled", {PERSISTENT, BOOL, "0"}},
+    {"TuxBridgeInterface", {PERSISTENT, STRING, "wlan0"}},  // interface name or IPv4 address to bind
+    {"TuxBridgePairing", {CLEAR_ON_MANAGER_START | DONT_LOG, JSON}},  // pending pairing (hashes + expiry)
+    {"TuxBridgeTokens", {PERSISTENT | DONT_LOG, JSON}},  // paired head units (token hashes only)
 };

@@ -3,6 +3,7 @@
 Defaults and types are read from openpilot/common/params_keys.h, so a test that relies on a default also checks
 that the key is registered there with that default. No libparams_c build is needed.
 """
+import json
 import re
 from pathlib import Path
 
@@ -24,6 +25,8 @@ def _cast(t: str, value: str | None):
     return int(value)
   if t == "FLOAT":
     return float(value)
+  if t == "JSON":
+    return json.loads(value)
   return value
 
 
@@ -42,7 +45,12 @@ class FakeParams:
 
   def put(self, key: str, value) -> None:
     self._check(key)
-    self.store[key] = ("1" if value else "0") if isinstance(value, bool) else str(value)
+    if isinstance(value, bool):
+      self.store[key] = "1" if value else "0"
+    elif isinstance(value, (dict, list)):  # JSON params, like Params.put
+      self.store[key] = json.dumps(value)
+    else:
+      self.store[key] = str(value)
 
   def put_bool(self, key: str, value: bool) -> None:
     self.put(key, bool(value))

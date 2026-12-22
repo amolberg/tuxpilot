@@ -1,6 +1,8 @@
 # Car-screen bridge design (comma four ↔ MG head unit)
 
-Status: **design only** (Phase 1, M4). No code yet. It is implemented in Phase 4 (see [ROADMAP.md](ROADMAP.md)).
+Status: design (Phase 1, M4). **v1 (read-only) is implemented** (M10): see [M10-BRIDGE.md](M10-BRIDGE.md) and the
+normative contract [bridge/CONTRACT.md](bridge/CONTRACT.md), which supersedes the protocol sketch in section 4 where
+they differ. Settings writes (section 6) are v2.
 
 Goal: the MG Utility Android app (head unit, Android 9 / API 28, MediaTek MT2712, 1920x720 screen) gets a
 "Comma" plugin that **mirrors openpilot live** and, later, **edits allowlisted settings**. The same feed gives
@@ -59,7 +61,7 @@ the fixed hotspot gateway IP as a fallback.
 | `context` | 1 / 2 | derived (all of the above) | the Kernel Panic feed (section 7) |
 
 Topic payloads are generated from one mapping file (`tuxpilot/bridge/topics.py`), and the schema
-(`tuxpilot/bridge/schema/v1.json`, JSON Schema) is generated from it and tested. A cereal field rename breaks a
+(`docs/tuxpilot/bridge/schema/v1.json`, JSON Schema) is generated from it and tested. A cereal field rename breaks a
 unit test, not the app.
 
 ## 4. Protocol (`tuxpilot.bridge.v1`, JSON over WebSocket)
