@@ -50,8 +50,8 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | `amolberg/opendbc` | `tuxpilot-mads` | `0f6c68b2` | MADS v1 safety core + MG4 MADS tests (M9) |
 | `amolberg/panda` | `tuxpilot-mads` | `98c6483` | MADS firmware hunks (5 files) + `LICENSE.sunnypilot.md` (M9) |
 | `amolberg/tuxpilot` | `tuxpilot-mads` | `b3ad67c03` | MADS openpilot side, `.gitmodules` → amolberg/panda, gitlinks, REVIEW sheet (M9). Branched from `7493b9fc1`; merging needs two append-only conflict fixes (`params_keys.h`, `PATCHES.md`) |
-| `amolberg/opendbc` | `tuxpilot-sync-20261222` | `e273665c` | Lukas `mg4-ev-20261203` sync prep (M12) |
-| `amolberg/tuxpilot` | `tuxpilot-sync-20261222` | `49032d42b` | commaai master `104c687d8` + sync doc (M12) |
+| `amolberg/opendbc` | `tuxpilot-sync-20261222` | `da830d48` | Lukas `mg4-ev-20261203` sync prep (M12) |
+| `amolberg/tuxpilot` | `tuxpilot-sync-20261222` | `f7c8cc05b` | commaai master `104c687d8` + sync doc (M12) |
 | `amolberg/tuxpilot` | `tuxpilot-drivetest` | = `tuxpilot` (this ledger commit) | M14 drive-test candidate, for installing on the comma (not a code review branch) |
 
 ## Sync doc 20261222 decisions (recorded 2026-12-22; reviewer decisions on the low-risk questions)
@@ -64,7 +64,7 @@ Source: `docs/tuxpilot/sync/20261222.md` §6 on branch `tuxpilot-sync-20261222`.
 | 2. Sync decision | **OPEN** (owner) | Until then `tuxpilot` and `tuxpilot-drivetest` stay on Lukas `mg4-ev-20261111` |
 | 3. openpilot `master` | **a**: wait for the next commaai release point | `tuxpilot` stays on `1.0.1`. The master merge stays only on the sync branch |
 | 4. Tell Lukas? | **OPEN** (owner). Outward-facing: **nobody contacts Lukas** until the owner says yes | — |
-| 5. Safety tests for the new MG4 code | **b**: MG4 test classes on opendbc's shared suites, as a test-only commit on the sync branch | In progress: worker task [10](tasks/10-sync-mg4-tests.md) |
+| 5. Safety tests for the new MG4 code | **b**: MG4 test classes on opendbc's shared suites, as a test-only commit on the sync branch | **Done** (worker task [10](tasks/10-sync-mg4-tests.md)): opendbc `da830d48`, 120 new MG4 tests on the shared suites, full safety suite 4128 OK, `mg.h` coverage 84 % → 97 %. Five findings, e.g. the drive-torque check is only partial (byte 46 unchecked) and `ACC_STATE` has no checksum. Summarized in sync doc §7 |
 | 6. MADS vs the new layout | **a**: rebase MADS only after the sync is decided | `tuxpilot-mads` stays on the current layout (`mg_canfd.h`) |
 | 7. Publishing the opendbc side | **a**: keep `tuxpilot-sync-20261222` as its own branch, never merged into `tuxpilot` | — |
 
@@ -157,6 +157,7 @@ the missing ACC fault alert) need their own separate car check. DRIVETEST.md say
 | [07-car-bridge](tasks/07-car-bridge.md) | `tuxpilot-wt/bridge` / `wt/bridge` | Merged `5033bd20c`; worktree and branch removed |
 | [08-upstream-sync](tasks/08-upstream-sync.md) | `tuxpilot-wt/sync-{opendbc,op}` / `tuxpilot-sync-20261222` | Pushed as review branches; trees kept for review |
 | [09-mascot-v2](tasks/09-mascot-v2.md) | `tuxpilot-wt/mascot` / `wt/mascot` | Merged `6094c5921`; worktree and branch removed |
+| [10-sync-mg4-tests](tasks/10-sync-mg4-tests.md) | `tuxpilot-wt/sync-opendbc` / `tuxpilot-sync-20261222` | Pushed `da830d48` (review branch, not merged) |
 
 ## Process notes
 
