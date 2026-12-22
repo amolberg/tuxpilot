@@ -23,4 +23,7 @@ TuxPilot's own edits on top:
 
 | File | Why | How to re-apply |
 |---|---|---|
-| *(none yet)* | | |
+| `opendbc/car/mg/carstate.py` (Lukas's file) | Publish `leftBlindspot`/`rightBlindspot` from `blindspot.py` (False until confirmed) | In `update_canfd`, before `return ret`: `ret.leftBlindspot, ret.rightBlindspot = update_blindspot(can_parsers)`, plus `from opendbc.car.mg.blindspot import update_blindspot`. After a sync to `mg4-ev-20261203`+, the CAN FD path lives in the restructured carstate: apply in the MG4 branch there |
+
+TuxPilot-only files (no conflicts expected, keep on sync): `opendbc/car/mg/blindspot.py`,
+`opendbc/car/mg/tests/` (the `mg` dir is the car port, but these files are ours).
