@@ -28,6 +28,10 @@ def draw_circle_gradient(center_x: float, center_y: float, radius: float,
   draw_polygon(screen, CIRCLE_PTS * radius + (center_x, center_y), gradient=gradient)
 
 
+# TuxPilot MADS: the distinct lateral-only color, sunnypilot's cyan (BORDER_COLORS_SP[LAT_ONLY]), as (top, bottom)
+LAT_ONLY_DOT = (rl.Color(0x00, 0xC8, 0xC8, 0xFF), rl.Color(0x00, 0xC8, 0xC8, 0xFF))
+
+
 class ConfidenceBall(Widget):
   def __init__(self):
     super().__init__()
@@ -42,8 +46,12 @@ class ConfidenceBall(Widget):
   def _update_state(self):
     # rests at the bottom while disengaged
     predictions = ui_state.sm['modelV2'].meta.disengagePredictions
-    self._confidence_filter.update(ui_state.status != UIStatus.DISENGAGED and
-                                   (1 - max(predictions.brakeDisengageProbs or [1])) * (1 - max(predictions.steerOverrideProbs or [1])))
+    if ui_state.status == UIStatus.LAT_ONLY:
+      # TuxPilot MADS (sunnypilot ConfidenceBallSP): steering only, so only the steering override prediction
+      self._confidence_filter.update(1 - max(predictions.steerOverrideProbs or [1]))
+    else:
+      self._confidence_filter.update(ui_state.status != UIStatus.DISENGAGED and
+                                     (1 - max(predictions.brakeDisengageProbs or [1])) * (1 - max(predictions.steerOverrideProbs or [1])))
 
   def _render(self, _):
     alpha = self._alpha_filter.update(0.0 if self._hidden else 1.0)
@@ -66,8 +74,9 @@ class ConfidenceBall(Widget):
       engaged = (rl.Color(255, 0, 21, 255), rl.Color(255, 0, 89, 255))
     override = (rl.Color(255, 255, 255, 255), rl.Color(82, 82, 82, 255))
     disengaged = (rl.Color(102, 102, 102, 255), rl.Color(26, 26, 26, 255))
-    top_dot_color, bottom_dot_color = (self._status.color({UIStatus.ENGAGED: e, UIStatus.OVERRIDE: o, UIStatus.DISENGAGED: d})
-                                       for e, o, d in zip(engaged, override, disengaged, strict=True))
+    top_dot_color, bottom_dot_color = (self._status.color({UIStatus.ENGAGED: e, UIStatus.OVERRIDE: o, UIStatus.DISENGAGED: d,
+                                                           UIStatus.LAT_ONLY: lat})  # TuxPilot MADS
+                                       for e, o, d, lat in zip(engaged, override, disengaged, LAT_ONLY_DOT, strict=True))
 
     draw_circle_gradient(dot_x, dot_height, status_dot_radius,
                          top_dot_color, bottom_dot_color, alpha)

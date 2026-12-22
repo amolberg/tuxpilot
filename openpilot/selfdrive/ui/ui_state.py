@@ -16,6 +16,8 @@ from openpilot.common.hardware import HARDWARE, PC
 from openpilot.common.hardware.usb import cable_connected, get_usb_state, is_chestnut_usb_id, usb_host_connected
 from openpilot.selfdrive.modeld.helpers import chestnut_compiled
 from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
+from tuxpilot.sunnypilot.mads import transport as mads_transport  # TuxPilot MADS
+from tuxpilot.sunnypilot.selfdrive.ui.mads_status import mads_ui_status  # TuxPilot MADS
 
 BACKLIGHT_OFFROAD = 65 if HARDWARE.get_device_type() == "mici" else 50
 BACKLIGHT_MIN = 30  # the lowest backlight the display shows properly
@@ -28,6 +30,7 @@ class UIStatus(Enum):
   DISENGAGED = "disengaged"
   ENGAGED = "engaged"
   OVERRIDE = "override"
+  LAT_ONLY = "lat_only"  # TuxPilot MADS (sunnypilot UIStatus.LAT_ONLY): steering on, speed control off
 
 
 class ChestnutState(Enum):
@@ -76,6 +79,7 @@ class UIState:
         "vehicleParameters",
         "testJoystick",
         "rawAudioData",
+        mads_transport.SERVICE,  # TuxPilot MADS
       ]
     )
 
@@ -135,7 +139,8 @@ class UIState:
 
   @property
   def engaged(self) -> bool:
-    return self.started and self.sm["selfdriveState"].enabled
+    # TuxPilot MADS: lateral-only (and its silent pause) counts as engaged, as in sunnypilot
+    return self.started and (self.sm["selfdriveState"].enabled or mads_transport.read(self.sm).enabled)
 
   def is_onroad(self) -> bool:
     return self.started
@@ -204,6 +209,10 @@ class UIState:
         self.status = UIStatus.OVERRIDE
       else:
         self.status = UIStatus.ENGAGED if ss.enabled else UIStatus.DISENGAGED
+
+      # TuxPilot MADS (sunnypilot update_status): steering only, or its silent pause / override shown like override
+      if (mads_status := mads_ui_status(ss.enabled, mads_transport.read(self.sm))) is not None:
+        self.status = UIStatus(mads_status)
 
     # Check for engagement state changes
     if self.engaged != self._engaged_prev:
