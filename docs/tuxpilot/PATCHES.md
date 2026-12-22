@@ -1,0 +1,26 @@
+# Upstream patches
+
+Every edit TuxPilot makes to a file that exists upstream is listed here. Code that lives only in
+`tuxpilot/`, `docs/tuxpilot/` or (car port) `opendbc/car/mg/` does not need an entry unless it edits
+an upstream file. After a rebase or upstream sync, walk this list top to bottom and re-apply.
+
+## openpilot (`amolberg/tuxpilot`, branch `tuxpilot`)
+
+| File | Why | How to re-apply |
+|---|---|---|
+| `.gitmodules` | Point the `opendbc` submodule at `../../amolberg/opendbc.git` (our MG4 port) | Change `url` of `[submodule "opendbc"]` to `../../amolberg/opendbc.git` |
+| `opendbc_repo` (gitlink) | Pin our `amolberg/opendbc` `tuxpilot` commit | `cd opendbc_repo && git checkout <tuxpilot sha>`, then `git add opendbc_repo` in a separate commit |
+| `launch_env.sh` | `export FINGERPRINT="MG_4_EV"` forces the MG4 platform (fingerprinting is not reliable on MG4 yet) | Append `export FINGERPRINT="MG_4_EV"` at the end |
+| `README.md` | Short TuxPilot header above the upstream text | Re-insert the block between `<!-- tuxpilot:begin -->` and `<!-- tuxpilot:end -->` at the top |
+
+## opendbc (`amolberg/opendbc`, branch `tuxpilot`)
+
+The base is commaai `opendbc` master plus Lukas Lötkolben's MG4 commits (currently `mg4-ev-20261111`:
+platform/DBC/carstate, radar, lateral + safety, longitudinal). Those commits are imported, not ours.
+They are re-applied by taking Lukas's newer dated branch (see [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md)).
+
+TuxPilot's own edits on top:
+
+| File | Why | How to re-apply |
+|---|---|---|
+| *(none yet)* | | |

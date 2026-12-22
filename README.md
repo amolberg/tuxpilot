@@ -1,3 +1,10 @@
+<!-- tuxpilot:begin -->
+> **TuxPilot 🐧**: a personal fork of openpilot for an MG4 EV (2022) on a comma four. It is stock openpilot
+> plus [Lukas Lötkolben's MG4 port](https://github.com/lukasloetkolben/opendbc), kept close to upstream.
+> Fork docs, roadmap and credits: [`docs/tuxpilot/`](docs/tuxpilot/README.md).
+> The upstream openpilot README follows unchanged.
+<!-- tuxpilot:end -->
+
 <div align="center" style="text-align: center;">
 
 <h1>openpilot</h1>
