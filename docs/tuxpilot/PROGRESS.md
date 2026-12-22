@@ -3,7 +3,7 @@
 Updated at every milestone. "Verified" says how each result was checked. The car runs `mg-4-custom`, which is
 untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 
-## Phase 1 milestones: complete (2026-12-22), plus M6
+## Milestones (Phase 1 complete 2026-12-22; M6–M8 added after owner decisions)
 
 | # | Milestone | Status | Commit (openpilot `tuxpilot` / opendbc `tuxpilot`) | Verified how |
 |---|---|---|---|---|
@@ -14,6 +14,8 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | M4 | Car-screen bridge design | DONE | `aeb7859d1` | Docs only. Service rates are taken from `cereal/services.py`. The param keys exist in `common/params_keys.h`. Live param re-read confirmed in `selfdrived.params_thread` |
 | M5 | Branding plan | DONE | `6a8d20429` | Docs only. Every file path cited was checked to exist (mici UI, `soundd.py` WAV format 48 kHz mono 16-bit) |
 | M6 | Read-only quick wins: `wheelSpeeds`, `brakeHoldActive` | DONE (`wheelSpeeds`); `brakeHoldActive` **skipped on evidence** | `2981ec1ed` (gitlink bump) + this commit / opendbc `5ab73f11` | `WhlSpdFR` scale checked on the public route: the median wheel/`VehSpdAvg` ratio is 0.997–1.008 in every speed bin for all four wheels (FR is just coarser, 0.03125 km/h), so all four are published. A replay of segments 5–6 through the real `CarInterface` gave wheel/`vEgoRaw` = 0.9996–1.0002 with `canValid` 100 %. `EHBS_HOLD.BrkHoldActive` is set while driving and braking (29 rising edges, runs at up to 71 km/h), so it isn't auto-hold and stays unpublished (pinned by a test). 2 new tests. The opendbc suite passes: 434 tests OK, `ruff` clean. RX only |
+| M7 | sunnypilot features: max time offroad, blinker pause lateral, road-edge LC block, quiet mode, green light / lead departure | DONE | `538e9e922` (merge of `47753f82e` `af3c47e12` `b9dca1c04` `7c190d2f1` `64743e17b` `fb92c4b2b`, worker task 04) + `ef7b72d9a` (licence acknowledgments) | One commit per feature, each with a source link and the sunnypilot header. Each is behind a Param that defaults to stock ([M7-FEATURES.md](M7-FEATURES.md)). 140 offline tests pass (re-run by the lead), `ruff` clean, `log.capnp` parses with the new `laneChangeRoadEdge @107` and `e2eChime @108` (TuxPilot, at the end of the enum). The worker also ran the upstream tests (power monitoring, selfdrived alerts/state machine, latcontrol) against a targeted `libparams_c` build. No panda/safety/opendbc/TX code changed. The only effect on what's sent to the car is the optional blinker pause, which can only make `latActive` False. The MG4 carcontroller ramps from the measured angle on resume (read-only check) |
+| M8 | MADS for MG4: written proposal | DONE (**DRAFT, awaiting decision**). No MADS code | `77b73b9be` (worker task 05), merge `88b46e349` | [proposals/0001-mads-mg4.md](proposals/0001-mads-mg4.md): the v1 recommendation is unified engagement, brake disengages, and no `mg_canfd.h` change (Rivian-style limited brand). It covers the panda firmware diff (5 files), invariants as tests, the openpilot plan without the CP_SP/EventsSP plumbing, risks, rollback, and data needed. Route evidence: [re/mads-acc-signals-73d49d6e.md](re/mads-acc-signals-73d49d6e.md) (`AccMainOn` always 0 on the public route; EPS followed `LKA_CMD` with `ACC_CMD` in standby for ~8.6 s) |
 
 ## Summary of Phase 1
 
@@ -44,11 +46,10 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 3. ~~Easy RX-only carstate fills~~: **answered**. GO for wheel speeds + brake hold, done as M6. Brake hold was
    skipped: the candidate bit isn't auto-hold. Remaining fills (cruise standstill/cluster speed, trunk, steady
    blinker): (a) do them the same way, (b) wait for the drive log.
-4. **sunnypilot first picks** (max time offroad, blinker pause lateral, road-edge lane-change block, quiet mode,
-   green-light alert): (a) all 5, (b) only the first 3, (c) none until BSD is confirmed.
-5. **MADS engagement on MG4**: (a) cruise engages steering too, and steering stays on after cruise drops;
-   (b) wait until the drive log finds a button or main-switch signal; (c) skip MADS.
-6. **MADS on brake**: (a) pause steering and resume on release, (b) turn steering off, (c) stay active.
+4. ~~sunnypilot first picks~~: **answered**. All 5, done as M7 (each off by default; how to turn them on is in
+   [M7-FEATURES.md](M7-FEATURES.md)).
+5. ~~MADS engagement~~ / 6. ~~MADS on brake~~: **superseded** by the 11 questions in
+   [proposal 0001 §13](proposals/0001-mads-mg4.md#13-open-questions-for-the-owner). Q1 there is the go/no-go.
 7. **Settings for sunnypilot-derived features on the comma four**: (a) params over SSH only, (b) small TuxPilot
    screens on the device, (c) sunnylink (their cloud, not recommended).
 8. **Map-based features** (they need a downloaded binary and OSM data): (a) never, (b) later and offline only,
@@ -64,6 +65,12 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 15. ~~Tagline~~: **answered**. Exactly "sudo drive" (BRANDING.md updated).
 16. **The public-route rlog cache** (258 MB, `/root/projects/tuxpilot-wt/cache/`): (a) keep it as a replay
     baseline, (b) delete it.
+17. **sunnypilot licence** (found in M7): sunnypilot's own code is under a *custom* MIT-style licence. Commercial
+    or closed-source use needs their permission, and a visible acknowledgment is required. It is now in the README
+    header and Credits. (a) keep it like this (non-commercial, open source; compliant as far as we can tell);
+    (b) also ask sunnypilot for written confirmation; (c) replace the ported code with clean-room reimplementations.
+18. **Enable M7 features for the next car build?** (a) all off (stock) and turn them on one by one over SSH, recommended;
+    (b) turn on max-time-offroad + quiet mode by default; (c) other.
 
 ## Blocked on car data
 
@@ -83,6 +90,8 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 |---|---|---|
 | [01-re-toolkit](tasks/01-re-toolkit.md) | `tuxpilot-wt/re-toolkit` / `wt/re-toolkit` | Merged `9be3b450f`; worktree and branch removed |
 | [03-sunnypilot-menu](tasks/03-sunnypilot-menu.md) | `tuxpilot-wt/sp-menu` / `wt/sp-menu` | Merged `9267a74ee`; worktree and branch removed |
+| [04-sp-features](tasks/04-sp-features.md) | `tuxpilot-wt/sp-features` / `wt/sp-features` | Merged `538e9e922`; worktree and branch removed |
+| [05-mads-proposal](tasks/05-mads-proposal.md) | `tuxpilot-wt/mads-proposal` / `wt/mads-proposal` | Merged `88b46e349`; worktree and branch removed |
 
 ## Process notes
 
@@ -91,3 +100,6 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
   wording (`8d1de566b`). Every push is gated by a grep of the diff and commit messages vs `191a530ca` / opendbc `42904d39`.
 - During M3 research, a worker briefly lazy-fetched sunnypilot blobs into the main checkout's object store (no
   working-tree or branch change; `git count-objects` normal afterwards).
+- M7/M8 workers also lazy-fetched some sunnypilot blobs into the shared object store while searching history
+  (harmless, the same as above). The M7 worker found that the max-time-offroad commit message (`47753f82e`) links
+  `560cde61a`. The correct latest source is `7461f70fd`, as recorded in M7-FEATURES.md (no amend).
