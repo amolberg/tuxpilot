@@ -27,6 +27,9 @@ from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware import HARDWARE
 from tuxpilot.sunnypilot.selfdrive.controls.lib.relc import RoadEdgeLaneChangeController  # TuxPilot
 from tuxpilot.sunnypilot.selfdrive.controls.lib.e2e_alerts_helper import E2EAlertsHelper  # TuxPilot
+from tuxpilot.sunnypilot.mads.helpers import mads_enabled_in_car_params  # TuxPilot MADS
+from tuxpilot.sunnypilot.mads.mads import ModularAssistiveDrivingSystem  # TuxPilot MADS
+from tuxpilot.sunnypilot.mads import transport as mads_transport  # TuxPilot MADS
 
 REPLAY = "REPLAY" in os.environ
 SIMULATION = "SIMULATION" in os.environ
@@ -74,7 +77,8 @@ class SelfdriveD:
     self.big_model_ready_t = 0.
 
     # Setup sockets
-    self.pm = messaging.PubMaster(['selfdriveState', 'onroadEvents'])
+    self.pm = messaging.PubMaster(['selfdriveState', 'onroadEvents'] +
+                                  ([mads_transport.SERVICE] if mads_enabled_in_car_params(self.CP) else []))  # TuxPilot MADS
 
     self.gps_location_service = get_gps_location_service(self.params)
     self.gps_packets = [self.gps_location_service]
@@ -137,6 +141,7 @@ class SelfdriveD:
     self.rk = Ratekeeper(100, print_delay_threshold=None)
     self.relc = RoadEdgeLaneChangeController(param_thread=True)  # TuxPilot
     self.e2e_alerts = E2EAlertsHelper(param_thread=True)  # TuxPilot
+    self.mads = ModularAssistiveDrivingSystem(self)  # TuxPilot MADS, a no-op unless card set the MADS bit
 
     # Determine startup event
     self.startup_event = EventName.startup if build_metadata.openpilot.comma_remote and build_metadata.tested_channel else EventName.startupMaster
@@ -479,6 +484,8 @@ class SelfdriveD:
       if self.sm['modelV2'].frameDropPerc > 1 and not big_model_settling:
         self.events.add(EventName.modeldLagging)
 
+    self.mads.mute_can_bus_missing_in_park(CS)  # TuxPilot MADS (sunnypilot): no false alarm while MADS is paused in P
+
     # Decrement personality on distance button press
     if self.CP.openpilotLongitudinalControl:
       if any(not be.pressed and be.type == ButtonType.gapAdjustCruise for be in CS.buttonEvents):
@@ -547,6 +554,12 @@ class SelfdriveD:
     self.AM.process_alerts(self.sm.frame, clear_event_types)
 
   def publish_selfdriveState(self, CS):
+    # TuxPilot MADS: the MADS state for controlsd, pandad, soundd and the UI, only while MADS is on for this drive.
+    # Sent first, so controlsd (which polls selfdriveState) always finds the state of the same frame
+    if self.mads.enabled_toggle:
+      self.pm.send(mads_transport.SERVICE, messaging.new_message(None, valid=True,
+                                                                 **{mads_transport.SERVICE: mads_transport.encode(self.mads.status)}))
+
     # selfdriveState
     ss_msg = messaging.new_message('selfdriveState')
     ss_msg.valid = True
@@ -580,6 +593,7 @@ class SelfdriveD:
     self.update_events(CS)
     if not self.CP.passive and self.initialized:
       self.enabled, self.active = self.state_machine.update(self.events)
+    self.mads.update(CS)  # TuxPilot MADS: after openpilot's state machine, so MADS events never reach it
     self.update_alerts(CS)
 
     self.publish_selfdriveState(CS)

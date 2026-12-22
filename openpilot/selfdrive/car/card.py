@@ -20,6 +20,7 @@ from opendbc.car.car_helpers import get_car, interfaces
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
 from openpilot.selfdrive.pandad import can_capnp_to_list, can_list_to_can_capnp
 from openpilot.selfdrive.car.cruise import VCruiseHelper
+from tuxpilot.sunnypilot.mads.helpers import set_alternative_experience as set_mads_alternative_experience  # TuxPilot MADS
 
 REPLAY = "REPLAY" in os.environ
 
@@ -117,6 +118,7 @@ class Car:
       safety_config = structs.CarParams.SafetyConfig()
       safety_config.safetyModel = structs.CarParams.SafetyModel.noOutput
       self.CP.safetyConfigs = [safety_config]
+    set_mads_alternative_experience(self.CP, self.params)  # TuxPilot MADS: MG4 + Mads only, never passive
 
     if self.CP.secOcRequired:
       # Copy user key if available

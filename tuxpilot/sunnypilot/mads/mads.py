@@ -171,6 +171,11 @@ class ModularAssistiveDrivingSystem:
     if ET.WARNING not in self.selfdrive.state_machine.current_alert_types:
       self.selfdrive.state_machine.current_alert_types.append(ET.WARNING)
 
+  def mute_can_bus_missing_in_park(self, CS: structs.CarState) -> None:
+    # sunnypilot selfdrived hunk: canBusMissing may false-alarm in P while MADS is paused. Called from update_events
+    if self.enabled and CS.gearShifter == GearShifter.park:
+      _remove(self.events, EventName.canBusMissing)
+
   def update(self, CS: structs.CarState):
     if not self.enabled_toggle:
       return
