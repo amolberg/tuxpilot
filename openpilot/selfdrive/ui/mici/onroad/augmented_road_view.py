@@ -1,6 +1,7 @@
 import numpy as np
 import raylib_nb as rl
 from openpilot.cereal import log
+from tuxpilot import branding  # TuxPilot
 from opendbc.car.structs import car
 from openpilot.cereal.visionipc import VisionStreamType
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
@@ -202,7 +203,7 @@ class AugmentedRoadView(CameraView):
 
     # update offroad label
     if ui_state.panda_type == log.PandaState.PandaType.unknown:
-      self._offroad_label.set_text("openpilot starting")
+      self._offroad_label.set_text(branding.starting_text())  # TuxPilot
       self._offroad_label.set_font_size(46)
       self._offroad_sublabel.set_text("system booting")
     elif ui_state.ignition and not ui_state.started:

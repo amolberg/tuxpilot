@@ -1,7 +1,12 @@
 # TuxPilot branding plan
 
-Status: **plan only** (Phase 1, M5). No assets and no UI code yet. Implementation is Phase 3, after the owner picks
-options.
+Status: **v1 implemented (M11, Phase 2)**. Done: the home title "TuxPilot"; the version line left stock (upstream
+version visible); "TuxPilot starting"; an About TuxPilot settings page (mascot, tagline **sudo drive**, versions,
+credits, sunnypilot acknowledgment); an original flat penguin mascot (`tuxpilot/assets/mascot.svg` + 64/96/180 px
+PNGs). Not done (open choices): the startup spinner and the sound pack. Alerts and the onroad HUD are untouched.
+Constants live in `tuxpilot/branding.py`. **Not verified on a device and no screenshot**: the mici UI needs built
+native parts (msgq, raylib) to render, which this PC doesn't have without a full build. Checks are offline unit
+tests (`tuxpilot/tests/test_branding.py`) and `ruff`.
 
 ## Tone
 

@@ -8,6 +8,7 @@ from openpilot.selfdrive.ui.mici.layouts.settings.developer import DeveloperLayo
 from openpilot.selfdrive.ui.mici.layouts.settings.software import SoftwareLayoutMici
 from openpilot.selfdrive.ui.mici.layouts.settings.firehose import FirehoseLayout
 from openpilot.system.ui.lib.application import gui_app, FontWeight
+from tuxpilot.ui.about import about_button  # TuxPilot
 
 
 class SettingsBigButton(BigButton):
@@ -51,6 +52,7 @@ class SettingsLayout(NavScroller):
       software_btn,
       firehose_btn,
       developer_btn,
+      about_button(SettingsBigButton),  # TuxPilot: About TuxPilot
     ])
 
     self._font_medium = gui_app.font(FontWeight.MEDIUM)
