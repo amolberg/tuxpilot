@@ -6,7 +6,7 @@ You are the only writer in this tree.
 
 ## Rules (non-negotiable)
 - Commit on `wt/re-toolkit` only. **Never push. Never touch `mg-4-custom`.** No amend/rebase of others' commits.
-- Never write the names "Zeb" or "Bonzi" anywhere. Git identity is already set; check it with `git config user.email`
+- Never write personal names other than the commit identity and credited authors anywhere (real-name public account). Git identity is already set; check it with `git config user.email`
   (must be `271960157+amolberg@users.noreply.github.com`; if not, set name `Alex Molberg` and that email locally).
 - No device/car/LAN access. Internet only for git hosts and comma's public API/blob storage (route download).
 - Do not edit upstream openpilot files. All new code goes in `tuxpilot/tools/` (+ `tuxpilot/__init__.py` if needed).

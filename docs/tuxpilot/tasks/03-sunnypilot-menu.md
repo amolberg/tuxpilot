@@ -10,7 +10,7 @@ You are the only writer in this tree.
 
 ## Rules (non-negotiable)
 - Commit on `wt/sp-menu` only. **Never push. Never touch `mg-4-custom`.**
-- Never write the names "Zeb" or "Bonzi" anywhere. Check `git config user.email` is
+- Never write personal names other than the commit identity and credited authors anywhere (real-name public account). Check `git config user.email` is
   `271960157+amolberg@users.noreply.github.com` (set name `Alex Molberg` + that email locally if not).
 - No device/car/LAN access. Internet only for git hosts.
 - Only add/modify `docs/tuxpilot/SUNNYPILOT-MENU.md` (and, if useful, `docs/tuxpilot/re/` notes).
