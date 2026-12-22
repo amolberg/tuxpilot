@@ -11,10 +11,24 @@ ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 MASCOT_SIZES = (64, 96, 180)
 
 
-def mascot_path(size: int = 64) -> str:
-  """Absolute path to the mascot PNG closest to (and not smaller than) `size`, for gui_app.texture()."""
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def is_png(path: str) -> bool:
+  """True only for a real PNG file. A Git LFS pointer or a missing file is not, so the UI never loads one."""
+  try:
+    with open(path, "rb") as f:
+      return f.read(len(PNG_MAGIC)) == PNG_MAGIC
+  except OSError:
+    return False
+
+
+def mascot_path(size: int = 64) -> str | None:
+  """Absolute path to the mascot PNG closest to (and not smaller than) `size`, for gui_app.texture().
+  None if that file isn't a real PNG (e.g. an LFS pointer), so callers fall back to no icon."""
   best = next((s for s in MASCOT_SIZES if s >= size), MASCOT_SIZES[-1])
-  return os.path.join(ASSETS_DIR, f"mascot_{best}.png")
+  path = os.path.join(ASSETS_DIR, f"mascot_{best}.png")
+  return path if is_png(path) else None
 
 
 def starting_text() -> str:

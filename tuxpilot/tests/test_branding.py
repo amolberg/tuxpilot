@@ -2,7 +2,10 @@
 hooks are still in place after an upstream sync (see docs/tuxpilot/PATCHES.md)."""
 import os
 import struct
+import subprocess
+import tempfile
 import unittest
+from unittest import mock
 
 from tuxpilot import branding
 
@@ -32,10 +35,33 @@ class TestBranding(unittest.TestCase):
     self.assertTrue(os.path.isfile(os.path.join(branding.ASSETS_DIR, "mascot.svg")))
     for size in branding.MASCOT_SIZES:
       path = branding.mascot_path(size)
+      self.assertIsNotNone(path)
       self.assertTrue(os.path.isabs(path))  # gui_app.texture() joins onto ASSETS_DIR; absolute paths win
       self.assertEqual(png_size(path), (size, size))
     self.assertEqual(branding.mascot_path(50), branding.mascot_path(64))
     self.assertEqual(branding.mascot_path(1000), branding.mascot_path(180))
+
+  def test_mascot_falls_back_when_not_png(self):
+    # On the device an LFS pointer (or missing file) must give "no icon", never a non-PNG passed to the UI.
+    with tempfile.TemporaryDirectory() as tmp:
+      pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:" + "0" * 64 + "\nsize 8221\n"
+      with open(os.path.join(tmp, "mascot_64.png"), "w") as f:
+        f.write(pointer)
+      with mock.patch.object(branding, "ASSETS_DIR", tmp):
+        self.assertIsNone(branding.mascot_path(64))  # LFS pointer
+        self.assertIsNone(branding.mascot_path(96))  # missing file
+      self.assertFalse(branding.is_png(os.path.join(tmp, "mascot_64.png")))
+    self.assertTrue(branding.is_png(branding.mascot_path(64)))
+
+  def test_assets_not_in_lfs(self):
+    # TuxPilot assets must be plain git blobs: the device's updater only fetches LFS objects from comma's bucket.
+    try:
+      out = subprocess.run(["git", "-C", REPO, "check-attr", "filter", "--",
+                            *[os.path.relpath(os.path.join(branding.ASSETS_DIR, f), REPO) for f in os.listdir(branding.ASSETS_DIR)]],
+                           capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+      self.skipTest("not a git checkout")
+    self.assertNotIn("filter: lfs", out)
 
   def test_mascot_is_original(self):
     svg = read(branding.ASSETS_DIR, "mascot.svg")
