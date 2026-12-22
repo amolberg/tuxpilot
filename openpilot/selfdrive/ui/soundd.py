@@ -14,6 +14,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
 from tuxpilot.sunnypilot.selfdrive.ui.quiet_mode import QuietMode  # TuxPilot
+from tuxpilot.sunnypilot.mads import transport as mads_transport  # TuxPilot MADS
 
 SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
@@ -68,7 +69,8 @@ def check_selfdrive_timeout_alert(sm):
   ss_missing = time.monotonic() - sm.recv_time['selfdriveState']
 
   if ss_missing > SELFDRIVE_STATE_TIMEOUT:
-    if sm['selfdriveState'].enabled and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < 10:
+    # TuxPilot MADS: also while MADS was enabled (its last state, like selfdriveState's), lateral-only included
+    if (sm['selfdriveState'].enabled or mads_transport.read_last(sm).enabled) and (ss_missing - SELFDRIVE_STATE_TIMEOUT) < 10:
       return True
 
   return False
@@ -185,7 +187,9 @@ class Soundd:
     import sounddevice as sd
     micd.patch_sounddevice(sd)
 
-    sm = messaging.SubMaster(['selfdriveState', 'soundPressure'])
+    sm = messaging.SubMaster(['selfdriveState', 'soundPressure', mads_transport.SERVICE],  # TuxPilot MADS
+                             ignore_alive=mads_transport.IGNORE_CHECKS, ignore_avg_freq=mads_transport.IGNORE_CHECKS,
+                             ignore_valid=mads_transport.IGNORE_CHECKS)
 
     with self.get_stream(sd) as stream:
       rk = Ratekeeper(20)
