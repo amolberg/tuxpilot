@@ -25,6 +25,8 @@ from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroa
 
 from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware import HARDWARE
+from tuxpilot.sunnypilot.selfdrive.controls.lib.relc import RoadEdgeLaneChangeController  # TuxPilot
+from tuxpilot.sunnypilot.selfdrive.controls.lib.e2e_alerts_helper import E2EAlertsHelper  # TuxPilot
 
 REPLAY = "REPLAY" in os.environ
 SIMULATION = "SIMULATION" in os.environ
@@ -133,6 +135,8 @@ class SelfdriveD:
     self.dm_uncertain_alerted = False
     self.state_machine = StateMachine()
     self.rk = Ratekeeper(100, print_delay_threshold=None)
+    self.relc = RoadEdgeLaneChangeController(param_thread=True)  # TuxPilot
+    self.e2e_alerts = E2EAlertsHelper(param_thread=True)  # TuxPilot
 
     # Determine startup event
     self.startup_event = EventName.startup if build_metadata.openpilot.comma_remote and build_metadata.tested_channel else EventName.startupMaster
@@ -320,12 +324,20 @@ class SelfdriveD:
       self.events.add(EventName.excessiveActuation)
     # ******************************************************************************************
 
+    # TuxPilot: green light / lead departure chime (never while moving or engaged)
+    if self.e2e_alerts.update(self.sm, CS, self.enabled):
+      self.events.add(EventName.e2eChime)
+
     # Handle lane change
+    if self.sm.updated['modelV2']:  # TuxPilot: mirror of modeld's RELC, for the alert
+      self.relc.update_from_model(self.sm['modelV2'], max(CS.vEgo, 0.))
     if self.sm['modelV2'].meta.laneChangeState == LaneChangeState.preLaneChange:
       direction = self.sm['modelV2'].meta.laneChangeDirection
       if (CS.leftBlindspot and direction == LaneChangeDirection.left) or \
          (CS.rightBlindspot and direction == LaneChangeDirection.right):
         self.events.add(EventName.laneChangeBlocked)
+      elif self.relc.blocks(direction):  # TuxPilot
+        self.events.add(EventName.laneChangeRoadEdge)
       else:
         if direction == LaneChangeDirection.left:
           self.events.add(EventName.preLaneChangeLeft)
