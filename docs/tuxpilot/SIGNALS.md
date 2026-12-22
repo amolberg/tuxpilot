@@ -31,13 +31,13 @@ in bytes 0–1 are checksum/counter, and a frame can hold several unrelated PDUs
 | 0x0AB (171) | `STEER_ANGLE` | 48 | 0 | `StrgWhlAng` ✅, `StrgWhlAngRate` ✅, `AccActive` ◻ | `steeringAngleDeg`, `steeringRateDeg`. Safety RX |
 | 0x0C0 (192) | `TURN_SIGNALS` | 24 | 0 | `TurnIndLeft/Right` ✅ (lamps), `DriverTorque` ✅ | `left/rightBlinker` (lamp, 50-frame hold), `steeringTorque`, `steeringPressed` |
 | 0x13E (318) | `ESP_SPEED` | 64 | 0 | `VehSpdAvg` ✅, `Standstill` ◻, `DrvrSbltUnbuckled` ✅, `DrvrSbltBuckled` ◻ | `vEgoRaw`, `standstill` (< 0.1 km/h), `seatbeltUnlatched`. Safety RX (speed) |
-| 0x13F (319) | `ESP_ACCEL` | 48 | 0 | `YawRate` ✅, `LatAccel` ◻, `WhlSpdFL/FR/RL/RR` ◻ | `yawRate`. Wheel speeds are decoded but **not** used (`WhlSpdFR` has a different scale, "coarser") |
+| 0x13F (319) | `ESP_ACCEL` | 48 | 0 | `YawRate` ✅, `LatAccel` ◻, `WhlSpdFL/FR/RL/RR` ✅ | `yawRate`, `wheelSpeeds` (TuxPilot M6). `WhlSpdFR` has a coarser resolution (0.03125 km/h), but its scale matches `VehSpdAvg` like the other wheels (checked on the public route) |
 | 0x16E (366) | `ACC_CMD` | 48 | 2 (⇄ to 0 with op long) | `AccSysSts`, `AccSetSpeed`, `AccFault`, `AccLeadDetected(2)`, `AccGapBars`, accel/torque requests | Stock long: `cruiseState.enabled/available/speed`. Always: `accFaulted`. Op long: openpilot sends it |
 | 0x194 (404) | `GEAR` | 12 | 0 | `ShftLvrPos` ✅ (1 P, 2 R, 3 N, 4 D) | `gearShifter` |
 | 0x1C3 (451) | `CLUSTER_SPEED` | 24 | 0 | `VehSpdDisplay` ✅ | `vEgoCluster` |
 | 0x1DA (474) | `LKA_STATE` | 48 | 2 ⇄ | `TjaSts` (0 off, 1 standby, 2 active), `HandsOnWarnLvl`, `Raw00..11` | Forwarded by openpilot to hide the stock hands-on warning (stock long). Not mapped to CarState |
 | 0x1E1 (481) | `CRUISE_BUTTONS` | 12 | 0 (⇄ to 2 with op long) | `BtnSet`, `BtnUp`, `BtnDown`, `BtnClick`, `BtnGapLeft/Right` | Op long: `buttonEvents` (engage/set/cancel). Safety RX for engagement |
-| 0x1F1 (497) | `EHBS_HOLD` | 48 | 0 | `BrkHoldActive` | Read into `self.brake_hold` (used by the controller), **not** published as `brakeHoldActive` |
+| 0x1F1 (497) | `EHBS_HOLD` | 48 | 0 | `BrkHoldActive` | Read into `self.brake_hold` (used by the controller). **Not** published as `brakeHoldActive`: on the public route it's also set while driving and braking (up to 71 km/h), so it isn't the auto-hold state |
 | 0x32C (812) | `DOORS` | 48 | 0 | `DrvrDoorOpen`, `FrontPsngDoorOpen`, `RearLeftDoorOpen`, `RearRightDoorOpen` ✅, `TrunkOpen` ◻ | `doorOpen` (any of 4 doors; trunk ignored) |
 | 0x359 (857) | `RADAR_OBJ` | 48 | 2 | `LeadDist`, `LeadVrel`, `LeadLat`, `LeadStatus` | Radar interface (single fused target). `radarUnavailable = True` in `interface.py`, so it's not used today |
 | 0x3FB (1019) | `BCM` | 24 | 0 | `DircnIndSwSts` ◻ (0 off, 1 tap, 2 latched) | unused. This is the turn-signal **stalk** position, not the lamp |
@@ -98,8 +98,8 @@ against `leftBlinker`), which is a good DBC addition for a non-blinking blinker 
 | `CarState` field | MG4 today | Candidate source | Effort |
 |---|---|---|---|
 | **`leftBlindspot` / `rightBlindspot`** | never set (always False) | RDA BSD/LCA warning (above). **Needs a drive log** | M (data-gated) |
-| `wheelSpeeds` | not set | `ESP_ACCEL.WhlSpd*` (decoded). Verify the `WhlSpdFR` scale first | S |
-| `brakeHoldActive` | not set (read into `self.brake_hold` only) | `EHBS_HOLD.BrkHoldActive` | S |
+| `wheelSpeeds` | **set (M6)** | `ESP_ACCEL.WhlSpd*`, all four wheels | done |
+| `brakeHoldActive` | not set | **Not** `EHBS_HOLD.BrkHoldActive` (that bit is set while moving and braking). The real auto-hold state is unknown: use the `auto hold on/off` marks in the drive capture | M (data) |
 | `parkingBrake` (EPB) | not set | unknown (EPB status; likely an ESP/EPB frame on bus 0) | M (data) |
 | `steeringTorqueEps` | not set | unknown on MG4 (the old MG has `EPS_HSC2_FrP03.ChLKARespToqHSC2`) | M (data) |
 | `steerFaultTemporary/Permanent` | TODO in carstate | EPS/LKA status. `LKA_STATE.TjaSts` / an EPS status frame | M (data) |

@@ -8,8 +8,7 @@ options.
 - **Linux/Tux meme, tasteful.** This lives on a real-name public GitHub account and in a real car. Playful wording
   in places where nothing's at stake (home screen, about, offroad idle, the TuxPilot settings page). **Zero jokes
   in anything safety-related**: alerts, warnings, disengagement and driver-monitoring texts stay stock word for word.
-- Name: **TuxPilot** (capital T and P). Tagline candidates: "openpilot, compiled from source", "`sudo` drive
-  carefully", "it's a feature, not a kernel panic". The owner picks one or none.
+- Name: **TuxPilot** (capital T and P). Tagline (owner decision, exact text): **sudo drive**
 - Mascot: an **original** penguin drawing (flat, 2-3 colors, readable at 64 px), e.g. a penguin with
   comma-style steering wheel or aviator goggles. Credit Tux's creator (Larry Ewing) as the inspiration in the
   README, but don't ship the original Tux artwork itself. No comma.ai logo, and no suggestion that comma.ai
@@ -77,4 +76,3 @@ options.
 1. Home title: (a) "TuxPilot", (b) "TuxPilot" + small mascot, (c) keep "openpilot" and add a "TuxPilot" sub-line.
 2. Startup spinner: (a) penguin, (b) keep the comma spinner.
 3. Sound pack scope: (a) engage/disengage/refuse/pre-alert only (recommended), (b) no sound changes, (c) discuss more.
-4. Tagline: (a) "openpilot, compiled from source", (b) "`sudo` drive carefully", (c) none, (d) your own.

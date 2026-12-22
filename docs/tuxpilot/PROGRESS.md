@@ -3,7 +3,7 @@
 Updated at every milestone. "Verified" says how each result was checked. The car runs `mg-4-custom`, which is
 untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 
-## Phase 1 milestones: complete (2026-12-22)
+## Phase 1 milestones: complete (2026-12-22), plus M6
 
 | # | Milestone | Status | Commit (openpilot `tuxpilot` / opendbc `tuxpilot`) | Verified how |
 |---|---|---|---|---|
@@ -13,6 +13,7 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | M3 | sunnypilot feature menu | DONE | `9267a74ee` (worker task 03) | Docs only. Reviewed by the lead: 30 features with source SHAs (sp `fa0c401a`, sp-opendbc `4cae2ae0`, sp-panda `bb6cef0d`), plus a MADS deep-dive and an MG4 hook analysis |
 | M4 | Car-screen bridge design | DONE | `aeb7859d1` | Docs only. Service rates are taken from `cereal/services.py`. The param keys exist in `common/params_keys.h`. Live param re-read confirmed in `selfdrived.params_thread` |
 | M5 | Branding plan | DONE | `6a8d20429` | Docs only. Every file path cited was checked to exist (mici UI, `soundd.py` WAV format 48 kHz mono 16-bit) |
+| M6 | Read-only quick wins: `wheelSpeeds`, `brakeHoldActive` | DONE (`wheelSpeeds`); `brakeHoldActive` **skipped on evidence** | `2981ec1ed` (gitlink bump) + this commit / opendbc `5ab73f11` | `WhlSpdFR` scale checked on the public route: the median wheel/`VehSpdAvg` ratio is 0.997–1.008 in every speed bin for all four wheels (FR is just coarser, 0.03125 km/h), so all four are published. A replay of segments 5–6 through the real `CarInterface` gave wheel/`vEgoRaw` = 0.9996–1.0002 with `canValid` 100 %. `EHBS_HOLD.BrkHoldActive` is set while driving and braking (29 rising edges, runs at up to 71 km/h), so it isn't auto-hold and stays unpublished (pinned by a test). 2 new tests. The opendbc suite passes: 434 tests OK, `ruff` clean. RX only |
 
 ## Summary of Phase 1
 
@@ -29,8 +30,8 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
     with 68 undecoded addresses**. Bus 1 is the most promising place for mirror BSD lamps and other body signals.
   - Lukas's newer `mg4-ev-20261203` restructures the port (`mg4.dbc`, `mg.h`, `test_mg4.py`) and adds
     `ACC_STATE.AccMainOn`. It has no BSD either.
-  - Cheap RX-only wins are ready for Phase 2: `wheelSpeeds`, `brakeHoldActive`, cruise standstill/cluster speed,
-    trunk in `doorOpen`, and the steady blinker state `0x32E` 18.6/18.7.
+  - Cheap RX-only wins: `wheelSpeeds` is done (M6). Still open: cruise standstill/cluster speed, trunk in `doorOpen`,
+    and the steady blinker state `0x32E` 18.6/18.7. `brakeHoldActive` needs a real auto-hold signal (M6 finding).
 - **Worker threads used:** 2 (task 01 RE toolkit, task 03 sunnypilot menu). Both were reviewed, merged and their
   worktrees removed.
 
@@ -40,8 +41,9 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
    (a) stay on `20261111` for now, (b) sync in Phase 2 after a diff review (recommended), (c) sync now.
 2. **Drive capture** ([DRIVE-CAPTURE.md](DRIVE-CAPTURE.md)): (a) do the full checklist (blind spot + parked body
    signals), recommended; (b) blind spot only; (c) later.
-3. **Easy RX-only carstate fills in Phase 2** (wheel speeds, brake hold, cruise standstill/cluster speed, trunk,
-   steady blinker): (a) yes, with tests; (b) wait for the drive log.
+3. ~~Easy RX-only carstate fills~~: **answered**. GO for wheel speeds + brake hold, done as M6. Brake hold was
+   skipped: the candidate bit isn't auto-hold. Remaining fills (cruise standstill/cluster speed, trunk, steady
+   blinker): (a) do them the same way, (b) wait for the drive log.
 4. **sunnypilot first picks** (max time offroad, blinker pause lateral, road-edge lane-change block, quiet mode,
    green-light alert): (a) all 5, (b) only the first 3, (c) none until BSD is confirmed.
 5. **MADS engagement on MG4**: (a) cruise engages steering too, and steering stays on after cruise drops;
@@ -59,7 +61,7 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 13. **Startup spinner**: (a) penguin, (b) keep the comma spinner.
 14. **Sound pack scope**: (a) engage/disengage/refuse/pre-alert only (recommended), (b) no sound changes,
     (c) discuss more.
-15. **Tagline**: (a) "openpilot, compiled from source", (b) "`sudo` drive carefully", (c) none, (d) your own.
+15. ~~Tagline~~: **answered**. Exactly "sudo drive" (BRANDING.md updated).
 16. **The public-route rlog cache** (258 MB, `/root/projects/tuxpilot-wt/cache/`): (a) keep it as a replay
     baseline, (b) delete it.
 
@@ -68,6 +70,7 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | Item | Needs | Notes |
 |---|---|---|
 | **M2: confirm BSD signal, then flip `MG4_BSD.confirmed`** | A drive per DRIVE-CAPTURE.md (10+ passes per side, rlogs) | Candidates from the public route: bus 1 `0x362` 33.0, bus 2 `0x2D5` 7.2/9.6–9.7, bus 2 `0x3F3` bytes 6/29–35, bus 1 `0x0C6`/`0x047`. If BSD is on bus 1, carstate needs a bus-1 parser (still RX only) |
+| Auto hold (`brakeHoldActive`) | Parked section (`auto hold on/off`) and normal stops with auto hold on | `EHBS_HOLD.BrkHoldActive` is **not** it (M6) |
 | EPB (`parkingBrake`), EPS torque (`steeringTorqueEps`), steer faults | Parked section of the capture plus normal driving | Search bus 0/1 |
 | FCW/AEB (`stockFcw/stockAeb`), ESP off/active | Hard to trigger on purpose; collect opportunistically | VHAL `AAD_FCW_*`/`AAD_AEB_*` names hint at semantics |
 | SOC/charging, TPMS, lights, wipers, hazards, per-door/hood | Parked section of the capture | Not in `CarState`. They'd go into a TuxPilot cereal struct for the bridge |
@@ -84,6 +87,7 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 ## Process notes
 
 - The first two task specs (`201ac8308`) quoted two personal names in their rules text. This was reworded to
-  neutral wording in `580f57d80` (a new commit; pushed history was not rewritten).
+  neutral wording in `580f57d80` (a new commit; pushed history was not rewritten) Both specs, and the template rule in `tasks/README.md`, now carry the standard
+  wording (`8d1de566b`). Every push is gated by a grep of the diff and commit messages vs `191a530ca` / opendbc `42904d39`.
 - During M3 research, a worker briefly lazy-fetched sunnypilot blobs into the main checkout's object store (no
   working-tree or branch change; `git count-objects` normal afterwards).
