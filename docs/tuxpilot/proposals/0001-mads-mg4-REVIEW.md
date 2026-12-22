@@ -11,8 +11,8 @@ openpilot behave exactly as before. The MADS-off proof below shows how this was 
 
 | Repo | Branch | Head | Base (`tuxpilot`) |
 |---|---|---|---|
-| `amolberg/opendbc` | `tuxpilot-mads` | `53a14a2103187f497d44be8d21dabd6d1d60e577` | `5ab73f11` |
-| `amolberg/panda` | `tuxpilot-mads` | `baf829784d8a4fc5b16ccdd0b101427b7682ec94` | `2ac5253d` (commaai pin) |
+| `amolberg/opendbc` | `tuxpilot-mads` | `0f6c68b2` (worker head `53a14a21` + the lead's codespell commit, see below) | `5ab73f11` |
+| `amolberg/panda` | `tuxpilot-mads` | `98c6483` (worker head `baf82978` + the lead's licence commit, see below) | `2ac5253d` (commaai pin) |
 | `amolberg/tuxpilot` | `tuxpilot-mads` | the branch head: the two gitlink commits after this sheet pin the opendbc and panda heads above | `7493b9fc1` |
 
 Push order: opendbc and panda first, then openpilot. The openpilot gitlinks point at the two heads above.
@@ -321,10 +321,23 @@ None changes the approved behaviour. Small ones, with the reason:
 - **Engaging at a standstill with the brake held grants lateral** in disengage mode: there is no brake edge. On the
   openpilot side `pedalPressed` blocks engaging only while moving. Moving with the brake held gives no lateral (same
   frame exit). `test_engage_with_brake_held` covers both.
-- The panda fork carries sunnypilot hunks under their custom licence, but has no `LICENSE.md`. It was out of the file
-  scope, so the lead should decide.
+- The panda fork carries sunnypilot hunks under their custom licence. **Lead decision:** `LICENSE.sunnypilot.md`
+  was added in panda `98c6483` (a new file, no code). The licence requires its notice on redistribution, and this
+  is the only file outside the proposal's panda list.
 - The panda fork's own `pyproject.toml` still pins commaai opendbc, so the panda repo alone (its CI) cannot build it.
   It builds inside openpilot against `opendbc_repo`. The proposal did not take sunnypilot's URL change.
+
+## Lead additions after the worker (no behaviour change)
+
+| Repo | Commit | What |
+|---|---|---|
+| opendbc | `0f6c68b2` | `pyproject.toml` codespell: add `wen` to `ignore-words-list`. The verbatim sunnypilot headers name the copyright holder "Haibin Wen", which codespell flagged. It is a tooling config line, not code |
+| panda | `98c6483` | `LICENSE.sunnypilot.md`: a copy of sunnypilot's licence for the MADS hunks (licence compliance) |
+| openpilot | (after this sheet) | gitlinks moved to opendbc `0f6c68b2` and panda `98c6483` |
+
+Pre-existing gates that are red on `tuxpilot` too (not caused by MADS, left for a separate fix): the opendbc 100 %
+coverage gate at `mg_canfd.h:91` (Lukas's code), and panda MISRA rule 8.7 in opendbc's `ignition.h`. sunnypilot
+suppresses that rule.
 
 ## What only the car can prove
 
