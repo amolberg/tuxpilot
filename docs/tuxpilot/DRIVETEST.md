@@ -19,6 +19,13 @@ Base: stock openpilot 1.0.1 + Lukas Lötkolben's MG4 port `mg4-ev-20261111` (ope
 | Five sunnypilot features (max time offroad, blinker pause, road-edge lane-change block, quiet mode, green light / lead departure chime) | **no** (params default to stock) | Turn them on one by one in step 4 |
 | Car-screen bridge (`tuxbridged`) | **no** (`TuxBridgeEnabled` = 0) | Optional step 5 |
 
+**Car port: deliberately the current one.** This build uses exactly the MG4 car port that `mg-4-custom` runs
+(Lukas Lötkolben's `mg4-ev-20261111`, opendbc `5ab73f11` = `mg-4-custom`'s `42904d39` + two read-only TuxPilot
+commits). It is **not** built on the sync branch `tuxpilot-sync-20261222` (Lukas's newer `mg4-ev-20261203`). The
+newer port changes how stock ACC engagement is detected (sync doc E2), when cruise counts as available (E3), and drops
+the ACC fault alert (E5). Those changes need their own separate car check, so they must not be mixed into this test.
+Anything you notice here is about TuxPilot's additions, not about a new car port.
+
 **Not in this build:** MADS (still in review on `tuxpilot-mads`), the Lukas `mg4-ev-20261203` sync
 (`tuxpilot-sync-20261222`, recommendation: wait), and confirmed blind-spot detection.
 

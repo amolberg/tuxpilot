@@ -54,6 +54,24 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | `amolberg/tuxpilot` | `tuxpilot-sync-20261222` | `49032d42b` | commaai master `104c687d8` + sync doc (M12) |
 | `amolberg/tuxpilot` | `tuxpilot-drivetest` | = `tuxpilot` (this ledger commit) | M14 drive-test candidate, for installing on the comma (not a code review branch) |
 
+## Sync doc 20261222 decisions (recorded 2026-12-22; reviewer decisions on the low-risk questions)
+
+Source: `docs/tuxpilot/sync/20261222.md` §6 on branch `tuxpilot-sync-20261222`.
+
+| Sync Q | Decision | What it means |
+|---|---|---|
+| 1. Longitudinal mode the car runs | **OPEN** (owner) | Asked again in DRIVETEST.md ("note stock ACC vs openpilot longitudinal") |
+| 2. Sync decision | **OPEN** (owner) | Until then `tuxpilot` and `tuxpilot-drivetest` stay on Lukas `mg4-ev-20261111` |
+| 3. openpilot `master` | **a**: wait for the next commaai release point | `tuxpilot` stays on `1.0.1`. The master merge stays only on the sync branch |
+| 4. Tell Lukas? | **OPEN** (owner). Outward-facing: **nobody contacts Lukas** until the owner says yes | — |
+| 5. Safety tests for the new MG4 code | **b**: MG4 test classes on opendbc's shared suites, as a test-only commit on the sync branch | In progress: worker task [10](tasks/10-sync-mg4-tests.md) |
+| 6. MADS vs the new layout | **a**: rebase MADS only after the sync is decided | `tuxpilot-mads` stays on the current layout (`mg_canfd.h`) |
+| 7. Publishing the opendbc side | **a**: keep `tuxpilot-sync-20261222` as its own branch, never merged into `tuxpilot` | — |
+
+**Drive test:** `tuxpilot-drivetest` is deliberately built on the **current** car port (`mg4-ev-20261111`, what
+`mg-4-custom` runs), not on the sync branch. The sync's E2/E3/E5 (stock-ACC engagement source, cruise-available,
+the missing ACC fault alert) need their own separate car check. DRIVETEST.md says so.
+
 ## Open questions for the owner
 
 1. ~~Sync to Lukas's `mg4-ev-20261203`?~~ **Superseded** by the 7 questions in `docs/tuxpilot/sync/20261222.md` §6 on
