@@ -153,7 +153,11 @@ class TestParams:
 def test_controlsd_hook():
   """The hook sits right after the stock latActive and can only AND it."""
   src = CONTROLSD.read_text().splitlines()
-  stock = next(i for i, line in enumerate(src) if line.strip().startswith("CC.latActive = self.sm['selfdriveState'].active"))
+  # the stock expression, with MADS' lateral-only in its base (TuxPilot MADS)
+  base = next(i for i, line in enumerate(src) if line.strip().startswith("self.lat_active_base = self.sm"))
+  assert src[base].strip() == "self.lat_active_base = self.sm['selfdriveState'].active or mads_transport.read(self.sm).active"
+  stock = next(i for i, line in enumerate(src) if line.strip().startswith("CC.latActive = self.lat_active_base and"))
+  assert stock == base + 1
   hook = next(i for i, line in enumerate(src) if "self.blinker_pause_lateral.apply(CS, CC.latActive)" in line)
   assert hook == stock + 2
   assert src[hook].strip().startswith("CC.latActive = self.blinker_pause_lateral.apply(CS, CC.latActive)")

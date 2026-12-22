@@ -3,6 +3,12 @@ import openpilot.cereal.messaging as messaging
 from openpilot.common.params import Params
 from openpilot.common.realtime import config_realtime_process
 from openpilot.selfdrive.monitoring.policy import DriverMonitoring
+from tuxpilot.sunnypilot.mads import transport as mads_transport  # TuxPilot MADS
+
+
+def mads_lateral_only(sm) -> bool:
+  # TuxPilot MADS: steering in lateral-only. Never true without a fresh MADS state, so Mads = 0 is stock
+  return mads_transport.read(sm).available and sm['carControl'].latActive and not sm['selfdriveState'].enabled
 
 
 def dmonitoringd_thread():
@@ -10,7 +16,10 @@ def dmonitoringd_thread():
 
   params = Params()
   pm = messaging.PubMaster(['driverMonitoringState'])
-  sm = messaging.SubMaster(['driverStateV2', 'extrinsicsCalibration', 'carState', 'selfdriveState', 'modelV2'], poll='driverStateV2')
+  # TuxPilot MADS: carControl and the MADS state, both outside the checks so the DM's validity stays stock
+  mads_services = ['carControl', mads_transport.SERVICE]
+  sm = messaging.SubMaster(['driverStateV2', 'extrinsicsCalibration', 'carState', 'selfdriveState', 'modelV2'] + mads_services,
+                           poll='driverStateV2', ignore_alive=mads_services, ignore_avg_freq=mads_services, ignore_valid=mads_services)
 
   DM = DriverMonitoring(rhd_saved=params.get_bool("IsRhdDetected"), always_on=params.get_bool("AlwaysOnDM"))
   demo_mode=False
@@ -26,7 +35,7 @@ def dmonitoringd_thread():
     if demo_mode and sm.valid['driverStateV2']:
       DM.run_step(sm, demo=True)
     elif valid:
-      DM.run_step(sm, demo=demo_mode)
+      DM.run_step(sm, demo=demo_mode, lat_only=mads_lateral_only(sm))
 
     # publish
     dat = DM.get_state_packet(valid=valid)

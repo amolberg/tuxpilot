@@ -46,3 +46,74 @@ TuxPilot's own edits on top:
 
 TuxPilot-only files (no conflicts expected, keep on sync): `opendbc/car/mg/blindspot.py`,
 `opendbc/car/mg/tests/` (`test_blindspot.py`, `test_carstate_tux.py`; the `mg` dir is the car port, but these files are ours).
+
+## MADS (review branch)
+
+MADS v1 ([proposal 0001](proposals/0001-mads-mg4.md), review in [0001-mads-mg4-REVIEW.md](proposals/0001-mads-mg4-REVIEW.md)).
+Branch `tuxpilot-mads` in all three repos. Every hunk is marked `TuxPilot MADS` (openpilot) or is a verbatim/MADS-only
+sunnypilot hunk (opendbc, panda). After any upstream sync, run the MADS-off differential tests first
+(opendbc `test_mads.py::TestMadsOffDifferential`, openpilot `tuxpilot/selfdrive/tests/test_mads_dm.py` and, with a route,
+`test_mads_replay.py`), and bump `MADS_DIFF_BASE` to the new pre-MADS commit.
+
+### openpilot (`amolberg/tuxpilot`, branch `tuxpilot-mads`)
+
+| File | Why | How to re-apply |
+|---|---|---|
+| `.gitmodules` | The panda firmware needs the MADS hunks: `panda` comes from `../../amolberg/panda.git` | Change `url` of `[submodule "panda"]` to `../../amolberg/panda.git` |
+| `panda` (gitlink) | Pin `amolberg/panda` `tuxpilot-mads` | `cd panda && git checkout <tuxpilot-mads sha>`, then `git add panda` in a separate commit |
+| `opendbc_repo` (gitlink) | Pin `amolberg/opendbc` `tuxpilot-mads` (MADS safety) | As the `tuxpilot` row above, with the `tuxpilot-mads` sha |
+| `openpilot/common/params_keys.h` | `Mads` (BOOL 0), `MadsSteeringMode` (INT 2), `MadsUnifiedEngagementMode` (BOOL 1) | Re-add the block after `// TuxPilot: MADS v1` at the end of `keys` |
+| `openpilot/cereal/log.capnp` | `OnroadEvent.EventName` `lkasEnable @109`, `lkasDisable @110`, `manualLongitudinalRequired @111`, `cruiseDroppedLateralOn @112`, `controlsMismatchLateral @113`, each `# TuxPilot MADS` | Same rule as the M7 row: after M7's values, renumber after an upstream sync that adds EventName values, update `TUXPILOT_EVENTS` in `tuxpilot/selfdrive/tests/test_tuxpilot_events.py` |
+| `openpilot/cereal/services.py` | `customReservedRawData0` (the MADS state, `tuxpilot/sunnypilot/mads/transport.py`) at `100.` instead of `0.`, so SubMaster readers see a stale sender | Change its frequency to `100.` (one line) |
+| `openpilot/selfdrive/selfdrived/events.py` | Alerts of the five MADS events | Re-add the `# TuxPilot MADS` entries at the end of `EVENTS` (after `e2eChime`) |
+| `openpilot/selfdrive/selfdrived/selfdrived.py` (MADS) | Run MADS after openpilot's state machine and publish its state | Imports `mads_enabled_in_car_params`, `ModularAssistiveDrivingSystem`, `transport as mads_transport`; `PubMaster` gets `mads_transport.SERVICE` when `mads_enabled_in_car_params(self.CP)`; `self.mads = ModularAssistiveDrivingSystem(self)` after `self.e2e_alerts`; in `update_events`, before the personality block: `self.mads.mute_can_bus_missing_in_park(CS)`; at the top of `publish_selfdriveState`: send the MADS state if `self.mads.enabled_toggle`; in `step`, right after `self.state_machine.update(...)`: `self.mads.update(CS)` (not inside the `if`) |
+| `openpilot/selfdrive/car/card.py` | Set the MADS alternative-experience bits (MG4 + `Mads` only) | Import `set_alternative_experience as set_mads_alternative_experience` from `tuxpilot.sunnypilot.mads.helpers`; call it right after the `if self.CP.passive:` block (`test_helpers.py` checks the placement) |
+| `openpilot/selfdrive/controls/controlsd.py` (MADS) | Lateral-only steers; extends the M7 row above | Import `transport as mads_transport`; add `mads_transport.SERVICE` to the SubMaster with `ignore_alive/ignore_avg_freq/ignore_valid=mads_transport.IGNORE_CHECKS`; `self.lat_active_base = False` in `__init__`; in `state_control` the base line `self.lat_active_base = self.sm['selfdriveState'].active or mads_transport.read(self.sm).active` and `CC.latActive = self.lat_active_base and ...` (M7's blinker line stays right after it); in `publish` `if self.lat_active_base:` instead of `if self.sm['selfdriveState'].active:` |
+| `openpilot/selfdrive/pandad/panda.h`, `panda.cc` | `send_heartbeat(engaged, engaged_mads)`, `engaged_mads` in `0xf3` param2 | Add the parameter, pass it as the third `control_write` argument |
+| `openpilot/selfdrive/pandad/pandad.cc` | Heartbeat `engaged_mads` from the MADS state; the panda's lateral bits in `controlsAllowedRESERVED1/2` | Re-add `process_mads_heartbeat()` after `ExitHandler do_exit;`; the two `setControlsAllowedRESERVED1/2` lines at the end of `fill_panda_state`; `engaged_mads` through `process_panda_state()`; `customReservedRawData0` in the main-loop SubMaster |
+| `openpilot/selfdrive/monitoring/dmonitoringd.py` | Lateral-only is monitored | `mads_lateral_only(sm)`; `carControl` and the MADS service in the SubMaster, both in its ignore lists; `DM.run_step(sm, demo=demo_mode, lat_only=mads_lateral_only(sm))` |
+| `openpilot/selfdrive/monitoring/policy.py` | Lateral-only like engaged, gas is not driver engagement there | `run_step(..., lat_only=False)`; `enabled = ... or lat_only`; `driver_engaged = steeringPressed or (gasPressed and not lat_only)` |
+| `openpilot/selfdrive/ui/soundd.py` | selfdrived-timeout alarm also while MADS is enabled | Import the transport; `or mads_transport.read_last(sm).enabled` in `check_selfdrive_timeout_alert`; the service in the SubMaster (ignore lists) |
+| `openpilot/selfdrive/ui/ui_state.py` | `UIStatus.LAT_ONLY` and the MADS status | `LAT_ONLY = "lat_only"`; the service in the SubMaster; `engaged` includes the MADS state; at the end of the `selfdriveState` branch of `_update_status`: `mads_ui_status(...)` (logic in `tuxpilot/sunnypilot/selfdrive/ui/mads_status.py`) |
+| `openpilot/selfdrive/ui/mici/onroad/status.py` | LAT_ONLY takes the engaged color by default | First line of `StatusFade.color`: `colors = {UIStatus.LAT_ONLY: colors[UIStatus.ENGAGED], **colors}` |
+| `openpilot/selfdrive/ui/mici/onroad/torque_bar.py` | Steering bar like engaged in lateral-only | `engaged = weight(ENGAGED) + weight(LAT_ONLY)` |
+| `openpilot/selfdrive/ui/mici/onroad/hud_renderer.py` | Wheel like engaged, no set speed in lateral-only | `_draw_steering_wheel`: `engaged = weight(ENGAGED) + weight(LAT_ONLY)`; `_draw_set_speed`: `engaged = 1 - weight(DISENGAGED) - weight(LAT_ONLY)` |
+| `openpilot/selfdrive/ui/mici/onroad/long_indicator.py` | Speed icons dimmed in lateral-only | `disengaged = weight(DISENGAGED) + weight(LAT_ONLY)` |
+| `openpilot/selfdrive/ui/mici/onroad/confidence_ball.py` | Distinct lateral-only color (cyan) | `LAT_ONLY_DOT` before the class; LAT_ONLY branch in `_update_state` (steering-override prediction only); `UIStatus.LAT_ONLY: lat` in the dot colors |
+
+TuxPilot-only files: `tuxpilot/sunnypilot/mads/` (`helpers.py`, `state.py`, `mads.py` with sunnypilot headers;
+`transport.py`; tests), `tuxpilot/sunnypilot/selfdrive/ui/mads_status.py` (+ tests), `tuxpilot/selfdrive/tests/`
+(`test_mads_dm.py`, `test_mads_replay.py`, `mads_replay.py`), `tuxpilot/tools/mads_state.py` (decodes the MADS state from
+rlogs). M7's `test_blinker_pause_lateral.py::test_controlsd_hook` checks the MADS base line.
+
+### opendbc (`amolberg/opendbc`, branch `tuxpilot-mads`)
+
+| File | Why | How to re-apply |
+|---|---|---|
+| `opendbc/safety/declarations.h` | MADS state in `SafetyState`, two entry points | `#include "opendbc/safety/sunnypilot/mads_declarations.h"` after `can.h`; prototypes `safety_mads_alternative_experience`, `safety_heartbeat_mads` after `safety_alternative_experience`; the five MADS fields at the end of `SafetyState` (they must stay last: the MADS-off differential compares everything before them) |
+| `opendbc/safety/safety.h` | MADS hooks | `mads_state_update(...)` after `generic_rx_checks()` in `rx_hook_copy`; `mads_exit_controls(MADS_DISENGAGE_REASON_LAG)` after `exit_controls()` in `tick_copy`; `mads_heartbeat_engaged_check()` at the end of `heartbeat_check_copy`; `set_hooks_copy` keeps the three MADS flags and `heartbeat_engaged_mads` (`.mads_button_press = MADS_BUTTON_UNAVAILABLE`) and calls `mads_set_system_state(...)`; `safety_mads_alternative_experience()` and `safety_heartbeat_mads()` after `safety_alternative_experience()`. Same lines as sunnypilot's `safety.h` minus `safety_param_sp`, gas interceptor and `ignore_frequency_check` |
+| `opendbc/safety/lateral.h` | Lateral checks accept `controls_allowed_lateral` | Take sunnypilot's `lateral.h` hunks verbatim: `#include "opendbc/safety/sunnypilot/mads.h"` and the ten `safety.controls_allowed` -> `(safety.controls_allowed \|\| safety.controls_allowed_lateral)` (identical to sunnypilot at `4cae2ae0`) |
+| `opendbc/safety/__init__.py` | `ALTERNATIVE_EXPERIENCE.ENABLE_MADS/MADS_DISENGAGE_LATERAL_ON_BRAKE/MADS_PAUSE_LATERAL_ON_BRAKE` | Re-add the `# sunnypilot` block |
+| `opendbc/safety/tests/misra/main.c` | The two new entry points are used (MISRA 8.7) | Two `SAFETY_UNUSED(...)` lines |
+| `opendbc/safety/tests/common.py` | `_rx_invalid` ignores the MADS edge bytes | sunnypilot's `mads_start/mads_end` lines in `_rx_invalid` |
+| `opendbc/safety/tests/libsafety/libsafety_py.py` | cdef `mads_declarations.h`, packed enums as `uint8_t` | sunnypilot's regex line and the extra header in the `cdef_from_files` call |
+| `opendbc/safety/tests/libsafety/safety.c` | MADS test hooks | `SAFETY_RUN`, the MADS getters/setters before `init_tests`, the MADS reset at the end of `init_tests` |
+| `opendbc/safety/tests/test_mg_canfd.py` (Lukas's file) | The two MG4 MADS classes (proposal section 8.1) | Re-add `MgCanfdMadsTests`, `TestMgCanfdStockMadsSafety`, `TestMgCanfdLongitudinalMadsSafety` at the end and the `mads_common` import. After the Lukas `20261203` sync, adapt `_engage/_cancel` to `mg.h` |
+
+TuxPilot/sunnypilot-only files: `opendbc/safety/sunnypilot/{mads.h,mads_declarations.h,LICENSE.md}` (verbatim, take
+sunnypilot's newer versions as plain diffs), `opendbc/safety/tests/mads_common.py` (verbatim), `opendbc/safety/tests/test_mads.py`
+(lateral-permission re-runs and the MADS-off differential; `MADS_DIFF_BASE` = the pre-MADS commit). No safety mode
+(`modes/*.h`, including `mg_canfd.h`) and not `longitudinal.h`.
+
+### panda (`amolberg/panda`, branch `tuxpilot-mads`, from commaai `2ac5253`)
+
+| File | Why | How to re-apply |
+|---|---|---|
+| `board/main_comms.h` | `0xf3` param2 -> `safety_heartbeat_mads()`; `0xdf` -> `safety_mads_alternative_experience()`; health `controls_allowed_sp_pkt`; `0xee` param1 1 toggles `controls_allowed_lateral` | sunnypilot's hunks from `sunnyhaibin/panda` `bb6cef0d`, without `safety_param_sp(req->param2)` |
+| `board/health.h` | `uint8_t controls_allowed_sp_pkt;` at the end of `health_t` (changes `HEALTH_PACKET_VERSION`) | Append the field |
+| `board/main.c` | Sirens on power loss / heartbeat loss also with `heartbeat_engaged_mads`; heartbeat loss clears it | sunnypilot's three hunks |
+| `board/stm32h7/llmpu.h` | The MPU guard also tracks `controls_allowed_lateral` | sunnypilot's hunks |
+| `python/__init__.py` | `health()` decodes the byte, `send_heartbeat(engaged, engaged_mads)`, `inject_mpu_fault(lateral)` | sunnypilot's hunks |
+
+TuxPilot-only: `tests/usbprotocol/test_mads_host_api.py`. The fork builds against openpilot's `opendbc_repo`; its own
+`pyproject.toml` still pins commaai opendbc, so the panda repo alone (its CI) cannot build it.

@@ -39,5 +39,7 @@ class StatusFade:
     return float(self._update()[STATUSES.index(status)])
 
   def color(self, colors: dict[UIStatus, rl.Color]) -> rl.Color:
+    # TuxPilot MADS (sunnypilot): lateral-only takes the engaged color where a caller leaves it out
+    colors = {UIStatus.LAT_ONLY: colors[UIStatus.ENGAGED], **colors}
     rgba = sum(w * np.array([c.r, c.g, c.b, c.a], dtype=float) for w, c in zip(self._update(), (colors[s] for s in STATUSES), strict=True))
     return rl.Color(*np.round(rgba).astype(int).tolist())

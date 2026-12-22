@@ -1048,6 +1048,37 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   EventName.e2eChime: {  # TuxPilot
     ET.PERMANENT: e2e_chime_alert,
   },
+
+  # TuxPilot MADS (sunnypilot names). Only the MADS state machine acts on lkasEnable/lkasDisable/controlsMismatchLateral:
+  # MADS adds its events after selfdrived's state machine ran, and the events are cleared before the next run
+  EventName.lkasEnable: {  # TuxPilot MADS: steering resumes after a silent pause
+    ET.ENABLE: EngagementAlert(AudibleAlert.none),
+  },
+
+  EventName.lkasDisable: {  # TuxPilot MADS: steering off (brake)
+    ET.USER_DISABLE: EngagementAlert(AudibleAlert.disengage),
+  },
+
+  EventName.manualLongitudinalRequired: {  # TuxPilot MADS: the driver cancelled speed control, steering stays on
+    ET.WARNING: Alert(
+      "Steering still on",
+      "Control your speed",
+      AlertStatus.userPrompt, AlertSize.mid,
+      Priority.MID, VisualAlert.none, AudibleAlert.prompt, 3.),
+  },
+
+  EventName.cruiseDroppedLateralOn: {  # TuxPilot MADS: the car dropped speed control, steering stays on
+    ET.WARNING: Alert(
+      "Steering still on",
+      "Control your speed",
+      AlertStatus.userPrompt, AlertSize.mid,
+      Priority.MID, VisualAlert.none, AudibleAlert.warningSoft, 3.),
+  },
+
+  EventName.controlsMismatchLateral: {  # TuxPilot MADS: panda and openpilot disagree on lateral for 2 s
+    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("Controls Mismatch: Lateral"),
+    ET.NO_ENTRY: NoEntryAlert("Controls Mismatch: Lateral"),
+  },
 }
 
 
