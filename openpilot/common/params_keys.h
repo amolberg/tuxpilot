@@ -143,4 +143,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"ChestnutLoading", {CLEAR_ON_MANAGER_START | CLEAR_ON_OFFROAD_TRANSITION | CLEAR_ON_IGNITION_ON, BOOL}},
     {"ChestnutRetry", {CLEAR_ON_MANAGER_START | CLEAR_ON_IGNITION_ON, BOOL}},
     {"Version", {PERSISTENT, STRING}},
+
+    // TuxPilot: sunnypilot features (M7), see docs/tuxpilot/M7-FEATURES.md
+    {"MaxTimeOffroad", {PERSISTENT, INT, "1800"}},  // minutes, 0 = no limit
 };
