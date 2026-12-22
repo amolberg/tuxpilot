@@ -22,6 +22,7 @@ from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.modeld.modeld import LAT_SMOOTH_SECONDS
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 from tuxpilot.sunnypilot.selfdrive.controls.lib.blinker_pause_lateral import BlinkerPauseLateral  # TuxPilot
+from tuxpilot.sunnypilot.mads import transport as mads_transport  # TuxPilot MADS
 
 State = log.SelfdriveState.OpenpilotState
 LaneChangeState = log.LaneChangeState
@@ -41,10 +42,13 @@ class Controls:
 
     self.sm = messaging.SubMaster(['lateralDelay', 'vehicleParameters', 'lateralTorqueParameters', 'modelV2', 'selfdriveState',
                                    'extrinsicsCalibration', 'deviceMotion', 'longitudinalPlan', 'lateralManeuverPlan', 'carState', 'carOutput',
-                                   'driverMonitoringState', 'onroadEvents', 'driverAssistance'], poll='selfdriveState')
+                                   'driverMonitoringState', 'onroadEvents', 'driverAssistance', mads_transport.SERVICE], poll='selfdriveState',
+                                  ignore_alive=mads_transport.IGNORE_CHECKS, ignore_avg_freq=mads_transport.IGNORE_CHECKS,
+                                  ignore_valid=mads_transport.IGNORE_CHECKS)  # TuxPilot MADS: absent with Mads off
     self.pm = messaging.PubMaster(['carControl', 'controlsState'])
 
     self.steer_limited_by_safety = False
+    self.lat_active_base = False  # TuxPilot MADS
     self.curvature = 0.0
     self.desired_curvature = 0.0
 
@@ -100,7 +104,9 @@ class Controls:
 
     # Check which actuators can be enabled
     standstill = abs(CS.vEgo) <= max(self.CP.minSteerSpeed, 0.3) or CS.standstill
-    CC.latActive = self.sm['selfdriveState'].active and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
+    # TuxPilot MADS: lateral-only steers too; mads_transport.read() is MADS off unless selfdrived sends a fresh state
+    self.lat_active_base = self.sm['selfdriveState'].active or mads_transport.read(self.sm).active
+    CC.latActive = self.lat_active_base and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
                    (not standstill or self.CP.steerAtStandstill)
     CC.latActive = self.blinker_pause_lateral.apply(CS, CC.latActive)  # TuxPilot: may only turn lateral off
     CC.longActive = CC.enabled and not any(e.overrideLongitudinal for e in self.sm['onroadEvents']) and self.CP.openpilotLongitudinalControl
@@ -180,7 +186,7 @@ class Controls:
       hudControl.leftLaneDepart = self.sm['driverAssistance'].leftLaneDeparture
       hudControl.rightLaneDepart = self.sm['driverAssistance'].rightLaneDeparture
 
-    if self.sm['selfdriveState'].active:
+    if self.lat_active_base:  # TuxPilot MADS: selfdriveState.active, or MADS lateral-only
       CO = self.sm['carOutput']
       if self.CP.steerControlType == car.CarParams.SteerControlType.angle:
         self.steer_limited_by_safety = abs(CC.actuators.steeringAngleDeg - CO.actuatorsOutput.steeringAngleDeg) > \
