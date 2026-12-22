@@ -3,7 +3,7 @@
 Updated at every milestone. "Verified" says how each result was checked. The car runs `mg-4-custom`, which is
 untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 
-## Milestones (Phase 1 complete 2026-12-22; M6–M8 added after owner decisions)
+## Milestones (Phase 1 complete 2026-12-22; M6–M8 added after owner decisions; Phase 2 = M9–M12)
 
 | # | Milestone | Status | Commit (openpilot `tuxpilot` / opendbc `tuxpilot`) | Verified how |
 |---|---|---|---|---|
@@ -15,7 +15,11 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | M5 | Branding plan | DONE | `6a8d20429` | Docs only. Every file path cited was checked to exist (mici UI, `soundd.py` WAV format 48 kHz mono 16-bit) |
 | M6 | Read-only quick wins: `wheelSpeeds`, `brakeHoldActive` | DONE (`wheelSpeeds`); `brakeHoldActive` **skipped on evidence** | `2981ec1ed` (gitlink bump) + this commit / opendbc `5ab73f11` | `WhlSpdFR` scale checked on the public route: the median wheel/`VehSpdAvg` ratio is 0.997–1.008 in every speed bin for all four wheels (FR is just coarser, 0.03125 km/h), so all four are published. A replay of segments 5–6 through the real `CarInterface` gave wheel/`vEgoRaw` = 0.9996–1.0002 with `canValid` 100 %. `EHBS_HOLD.BrkHoldActive` is set while driving and braking (29 rising edges, runs at up to 71 km/h), so it isn't auto-hold and stays unpublished (pinned by a test). 2 new tests. The opendbc suite passes: 434 tests OK, `ruff` clean. RX only |
 | M7 | sunnypilot features: max time offroad, blinker pause lateral, road-edge LC block, quiet mode, green light / lead departure | DONE | `538e9e922` (merge of `47753f82e` `af3c47e12` `b9dca1c04` `7c190d2f1` `64743e17b` `fb92c4b2b`, worker task 04) + `ef7b72d9a` (licence acknowledgments) | One commit per feature, each with a source link and the sunnypilot header. Each is behind a Param that defaults to stock ([M7-FEATURES.md](M7-FEATURES.md)). 140 offline tests pass (re-run by the lead), `ruff` clean, `log.capnp` parses with the new `laneChangeRoadEdge @107` and `e2eChime @108` (TuxPilot, at the end of the enum). The worker also ran the upstream tests (power monitoring, selfdrived alerts/state machine, latcontrol) against a targeted `libparams_c` build. No panda/safety/opendbc/TX code changed. The only effect on what's sent to the car is the optional blinker pause, which can only make `latActive` False. The MG4 carcontroller ramps from the measured angle on resume (read-only check) |
-| M8 | MADS for MG4: written proposal | DONE (**DRAFT, awaiting decision**). No MADS code | `77b73b9be` (worker task 05), merge `88b46e349` | [proposals/0001-mads-mg4.md](proposals/0001-mads-mg4.md): the v1 recommendation is unified engagement, brake disengages, and no `mg_canfd.h` change (Rivian-style limited brand). It covers the panda firmware diff (5 files), invariants as tests, the openpilot plan without the CP_SP/EventsSP plumbing, risks, rollback, and data needed. Route evidence: [re/mads-acc-signals-73d49d6e.md](re/mads-acc-signals-73d49d6e.md) (`AccMainOn` always 0 on the public route; EPS followed `LKA_CMD` with `ACC_CMD` in standby for ~8.6 s) |
+| M8 | MADS for MG4: written proposal | DONE. **APPROVED** 2026-12-22 with all recommended defaults (code on review branches only) | `77b73b9be` (worker task 05), merge `88b46e349` | [proposals/0001-mads-mg4.md](proposals/0001-mads-mg4.md): the v1 recommendation is unified engagement, brake disengages, and no `mg_canfd.h` change (Rivian-style limited brand). It covers the panda firmware diff (5 files), invariants as tests, the openpilot plan without the CP_SP/EventsSP plumbing, risks, rollback, and data needed. Route evidence: [re/mads-acc-signals-73d49d6e.md](re/mads-acc-signals-73d49d6e.md) (`AccMainOn` always 0 on the public route; EPS followed `LKA_CMD` with `ACC_CMD` in standby for ~8.6 s) |
+| M9 | MADS v1 (proposal 0001) | DONE on **review branches, NOT merged** (awaiting line-by-line review) | `tuxpilot-mads`: opendbc `0f6c68b2`, panda `98c6483`, openpilot `b3ad67c03`. Review sheet: `docs/tuxpilot/proposals/0001-mads-mg4-REVIEW.md` on the openpilot branch | **MADS off = stock, proven:** the pre-/post-MADS safety libraries were fed 57,333 random MG4 inputs plus 5.37 M route CAN frames per config and gave identical RX/TX/forward decisions and state bytes. A full-route `selfdrived`→`controlsd` replay gave 158,796 identical messages. Safety suite 4,349 OK, mutation 2,026/2,026 killed, MISRA OK, release build OK, panda H7 firmware builds, openpilot `tuxpilot` tests 270 passed. MADS on (route replay): SET cancels keep steering with the "Steering still on" alert, brake ends both. Red gates that are also red on `tuxpilot`: the opendbc coverage gate at `mg_canfd.h:91` and panda MISRA 8.7 in `ignition.h`. Lead added a codespell config line and the panda `LICENSE.sunnypilot.md` |
+| M10 | Car bridge v1, read-only | DONE | `5033bd20c` (merge of `0196eb72d`, worker task 07) | `tuxbridged` (stdlib WebSocket + TLS, pinned cert, pairing → hashed tokens, rate limits, max 2 clients, binds the Wi-Fi interface only). It never publishes cereal, never touches CAN, and writes only its own pairing/token params (AST-checked by a test). Gated by `TuxBridgeEnabled` (default **off**). Contract `docs/tuxpilot/bridge/CONTRACT.md` + `schema/v1.json`, both generated from `tuxpilot/bridge/topics.py` with a drift test. PC mock: synthetic scenarios + route replay (`docs/tuxpilot/bridge/MOCK.md`). Lead re-ran the whole `tuxpilot/` suite after the merge: 272 passed, 2 skipped. Not run on the device (see M10-BRIDGE.md) |
+| M11 | Branding v1 | DONE (not rendered) | `409263b5a` | Home title "TuxPilot", the version line unchanged (upstream version visible), "TuxPilot starting", an About TuxPilot settings page (tagline **sudo drive**, versions, credits, sunnypilot acknowledgment), and an original flat penguin mascot with pilot goggles (`tuxpilot/assets/`, SVG + 64/96/180 px PNGs, stored in Git LFS). Alerts and the onroad view are untouched. **No screenshot:** the mici UI needs native parts (msgq, raylib) that need a full build. Checked by `tuxpilot/tests/test_branding.py` (6 tests) and `ruff` |
+| M12 | Upstream sync prep | DONE on **review branches, NOT merged** | `tuxpilot-sync-20261222`: opendbc `e273665c` (Lukas `mg4-ev-20261203` + commaai `66b40028` + our commits), openpilot `49032d42b` (+ commaai master `104c687d8`). Doc: `docs/tuxpilot/sync/20261222.md` on that branch | **Recommendation: wait.** Steering is unchanged (158,792 identical steering frames in replay). But stock-ACC engagement moves to `0x1DA`, which stayed 0 on the public route, so openpilot might not engage with stock ACC. The safety accel max goes 1.0 → 1.5 m/s² (car code still requests ≤ 1.0), the accel encoding changes, the radar-brake handover moves from the panda to openpilot, and MG4 safety tests drop from 102 to 26. Coverage gate (84 %) and MISRA (14 findings in Lukas's code) fail on the new port. The worker's one safety edit (`4df4ab7e`: `enter_controls()`/`exit_controls()` instead of direct writes, needed for commaai's `test_globals`) is called out in the doc. 20 behaviour changes, line-referenced |
 
 ## Summary of Phase 1
 
@@ -37,9 +41,20 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 - **Worker threads used:** 2 (task 01 RE toolkit, task 03 sunnypilot menu). Both were reviewed, merged and their
   worktrees removed.
 
+## Branches awaiting review (never merged by the lead)
+
+| Repo | Branch | Head | What |
+|---|---|---|---|
+| `amolberg/opendbc` | `tuxpilot-mads` | `0f6c68b2` | MADS v1 safety core + MG4 MADS tests (M9) |
+| `amolberg/panda` | `tuxpilot-mads` | `98c6483` | MADS firmware hunks (5 files) + `LICENSE.sunnypilot.md` (M9) |
+| `amolberg/tuxpilot` | `tuxpilot-mads` | `b3ad67c03` | MADS openpilot side, `.gitmodules` → amolberg/panda, gitlinks, REVIEW sheet (M9). Branched from `7493b9fc1`; merging needs two append-only conflict fixes (`params_keys.h`, `PATCHES.md`) |
+| `amolberg/opendbc` | `tuxpilot-sync-20261222` | `e273665c` | Lukas `mg4-ev-20261203` sync prep (M12) |
+| `amolberg/tuxpilot` | `tuxpilot-sync-20261222` | `49032d42b` | commaai master `104c687d8` + sync doc (M12) |
+
 ## Open questions for the owner
 
-1. **Sync to Lukas's `mg4-ev-20261203`?** It restructures the port and changes safety/controller code.
+1. ~~Sync to Lukas's `mg4-ev-20261203`?~~ **Superseded** by the 7 questions in `docs/tuxpilot/sync/20261222.md` §6 on
+   branch `tuxpilot-sync-20261222` (prepared in M12). Original text: It restructures the port and changes safety/controller code.
    (a) stay on `20261111` for now, (b) sync in Phase 2 after a diff review (recommended), (c) sync now.
 2. **Drive capture** ([DRIVE-CAPTURE.md](DRIVE-CAPTURE.md)): (a) do the full checklist (blind spot + parked body
    signals), recommended; (b) blind spot only; (c) later.
@@ -57,7 +72,7 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 9. **Car-screen bridge network**: (a) comma hotspot (recommended), (b) head-unit hotspot.
 10. **Road-camera video on the car screen later** (via `webrtcd`, video only): (a) yes, Phase 4b; (b) no.
 11. **GPS in the bridge feed**: (a) never, (b) opt-in per pairing, off by default.
-12. **Home-screen title**: (a) "TuxPilot", (b) "TuxPilot" + small mascot, (c) keep "openpilot" and add a
+12. ~~Home-screen title~~: **answered** (Phase 2 brief): "TuxPilot", done in M11. Original options: (a) "TuxPilot", (b) "TuxPilot" + small mascot, (c) keep "openpilot" and add a
     "TuxPilot" sub-line.
 13. **Startup spinner**: (a) penguin, (b) keep the comma spinner.
 14. **Sound pack scope**: (a) engage/disengage/refuse/pre-alert only (recommended), (b) no sound changes,
@@ -72,6 +87,21 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 18. **Enable M7 features for the next car build?** (a) all off (stock) and turn them on one by one over SSH, recommended;
     (b) turn on max-time-offroad + quiet mode by default; (c) other.
 
+19. **Git LFS quota on `amolberg/tuxpilot`.** Pushing `tuxpilot-sync-20261222` uploaded **763 MB** of Git LFS objects
+    (three new commaai driving-model `.pkl` files from master `104c687d8`) to the repo's GitHub LFS storage. GitHub
+    LFS storage and bandwidth are metered per account. (a) fine as is; (b) from now on push upstream-model changes with
+    the LFS pre-push upload skipped, and let the device fetch models from commaai (needs an `.lfsconfig` decision);
+    (c) delete that branch's LFS objects (requires GitHub support or deleting the repo's LFS store).
+20. **Pre-existing red gates** (on `tuxpilot` too, not caused by MADS): the opendbc 100 % coverage gate at Lukas's
+    `mg_canfd.h:91`, and panda MISRA 8.7 in opendbc `ignition.h`. (a) fix them now in test-only / suppression commits
+    (the same suppression sunnypilot uses for 8.7); (b) leave them until the Lukas sync is decided (the sync changes
+    both files).
+21. **Panda fork CI**: `amolberg/panda` `tuxpilot-mads` still pins commaai opendbc in its own `pyproject.toml`, so it
+    builds only inside openpilot. (a) fine (we build it via openpilot); (b) point it at `amolberg/opendbc`
+    `tuxpilot-mads` so the panda repo builds on its own.
+22. **Car-bridge pairing without QR**: typed-code pairing must trust the certificate on first use (the user compares a
+    short fingerprint). (a) accept for v1; (b) QR-only pairing.
+
 ## Blocked on car data
 
 | Item | Needs | Notes |
@@ -83,6 +113,10 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | SOC/charging, TPMS, lights, wipers, hazards, per-door/hood | Parked section of the capture | Not in `CarState`. They'd go into a TuxPilot cereal struct for the bridge |
 | LKAS / "star" button, ACC main switch | Parked section (press every steering-wheel button) | Needed for a MADS proposal |
 | MADS feasibility: does the MG4 EPS accept `LKA_CMD` while stock ACC is off/standby? | Owner test in an empty lot, only after an approved proposal | Safety-gated, no code before approval |
+| MADS v1 car checks (after review + merge) | Bench/parked, then an empty lot | The list is in the REVIEW sheet's "What only the car can prove" (EPS with ACC off/standby, brake-disengage feel, alert audibility, heartbeat/siren on the real panda) |
+| Car bridge on the device | Device + head unit | M10-BRIDGE.md: SCons build with the new keys, process gate, `wlan0`/hotspot binding, cert creation, CPU/RSS soak, Android 9 TLS + pinning, `quiet` vs real alerts |
+| Branding render | Device (or a full PC build) | M11 is not rendered. Check the title width, the About page and the mascot on the comma four screen |
+| Lukas-sync stock-ACC engagement | Short stock-ACC drive with rlogs | Sync doc: the new port engages stock ACC from `0x1DA`, which stayed 0 on the public route |
 
 ## Worker threads
 
@@ -92,6 +126,9 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 | [03-sunnypilot-menu](tasks/03-sunnypilot-menu.md) | `tuxpilot-wt/sp-menu` / `wt/sp-menu` | Merged `9267a74ee`; worktree and branch removed |
 | [04-sp-features](tasks/04-sp-features.md) | `tuxpilot-wt/sp-features` / `wt/sp-features` | Merged `538e9e922`; worktree and branch removed |
 | [05-mads-proposal](tasks/05-mads-proposal.md) | `tuxpilot-wt/mads-proposal` / `wt/mads-proposal` | Merged `88b46e349`; worktree and branch removed |
+| [06-mads-v1](tasks/06-mads-v1.md) | `tuxpilot-wt/mads-{opendbc,panda,op}` / `tuxpilot-mads` | Pushed as review branches; trees kept for review fix-ups |
+| [07-car-bridge](tasks/07-car-bridge.md) | `tuxpilot-wt/bridge` / `wt/bridge` | Merged `5033bd20c`; worktree and branch removed |
+| [08-upstream-sync](tasks/08-upstream-sync.md) | `tuxpilot-wt/sync-{opendbc,op}` / `tuxpilot-sync-20261222` | Pushed as review branches; trees kept for review |
 
 ## Process notes
 
@@ -103,3 +140,6 @@ untouched by all of this (openpilot `191a530ca`, opendbc `42904d39`).
 - M7/M8 workers also lazy-fetched some sunnypilot blobs into the shared object store while searching history
   (harmless, the same as above). The M7 worker found that the max-time-offroad commit message (`47753f82e`) links
   `560cde61a`. The correct latest source is `7461f70fd`, as recorded in M7-FEATURES.md (no amend).
+- Phase 2: data-gated items stay BLOCKED-ON-DATA (the comma four is unavailable). Nothing ran on a device, and nothing
+  went to `mg-4-custom` (openpilot `191a530ca`, opendbc `42904d39`, both unchanged).
+- The M12 push uploaded 763 MB of LFS model files to the fork's GitHub LFS storage (question 19).
