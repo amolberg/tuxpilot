@@ -1,0 +1,45 @@
+{
+  "comment": "TuxPilot mascot v2 rig. Coordinates are in the shared 512x512 part canvas (rest pose). A part's local transform is translate(tx,ty) * rotate(rot deg, about pivot) * scale(sx,sy, about pivot); its world transform is parent world * local, world opacity is parent opacity * own. Parts are drawn flat, sorted by z (then list order), so a child can be drawn in front of or behind its parent. 'clip' clips a part to one shape element (by id) of another part, in that part's world space. 'rest' gives non-default rest values. 'min_size' drops a fine detail when a frame is rendered smaller than that many pixels; 'small' enlarges the face features in renders of max_size px or less, so they still read at 64 px. Parts without 'file' are groups. 'view' is the viewBox of every animation frame (room for hops and raised flippers); 'static_view' is a tighter crop for the static icons.",
+  "canvas": 512,
+  "view": [-16, -24, 544, 544],
+  "static_view": [12, 28, 488, 488],
+  "small": {"max_size": 64, "scale": {"eyes_open": 1.14, "eyes_happy": 1.14, "eyes_closed": 1.14, "beak_upper": 1.1, "beak_lower": 1.1}},
+  "outline": "#16181D",
+  "parts": [
+    {"name": "char", "pivot": [256, 500]},
+    {"name": "body", "file": "parts/body.svg", "parent": "char", "pivot": [256, 482], "z": 10},
+    {"name": "body_outline", "file": "parts/body_outline.svg", "parent": "body", "pivot": [256, 482], "z": 5},
+    {"name": "belly", "file": "parts/belly.svg", "parent": "body", "pivot": [256, 472], "z": 12},
+    {"name": "feet", "file": "parts/feet.svg", "parent": "char", "pivot": [256, 486], "z": 30},
+    {"name": "flipper_L", "file": "parts/flipper_L.svg", "parent": "body", "pivot": [180, 284], "z": 20},
+    {"name": "flipper_R", "file": "parts/flipper_R.svg", "parent": "body", "pivot": [332, 284], "z": 20},
+    {"name": "flipper_think_L", "file": "parts/flipper_think_L.svg", "parent": "body", "pivot": [196, 284], "z": 53, "rest": {"opacity": 0}},
+    {"name": "wheel", "file": "parts/wheel.svg", "parent": "body", "pivot": [256, 380], "z": 25, "rest": {"opacity": 0}},
+    {"name": "head", "file": "parts/head.svg", "parent": "body", "pivot": [256, 268], "z": 40, "rest": {"sx": 0.94, "sy": 0.94}},
+    {"name": "head_outline", "file": "parts/head_outline.svg", "parent": "head", "pivot": [256, 268], "z": 6},
+    {"name": "eyes_open", "parent": "head", "pivot": [256, 196]},
+    {"name": "eye_L", "file": "parts/eye_L.svg", "parent": "eyes_open", "pivot": [218, 196], "z": 50},
+    {"name": "eye_R", "file": "parts/eye_R.svg", "parent": "eyes_open", "pivot": [294, 196], "z": 50},
+    {"name": "pupil_L", "file": "parts/pupil_L.svg", "parent": "eyes_open", "pivot": [221, 203], "z": 51, "clip": {"part": "eye_L", "id": "eye_L-clip"}},
+    {"name": "pupil_R", "file": "parts/pupil_R.svg", "parent": "eyes_open", "pivot": [291, 203], "z": 51, "clip": {"part": "eye_R", "id": "eye_R-clip"}},
+    {"name": "lid_L", "file": "parts/lid_L.svg", "parent": "eyes_open", "pivot": [218, 163], "z": 52, "min_size": 96, "clip": {"part": "eye_L", "id": "eye_L-clip"}},
+    {"name": "lid_R", "file": "parts/lid_R.svg", "parent": "eyes_open", "pivot": [294, 163], "z": 52, "min_size": 96, "clip": {"part": "eye_R", "id": "eye_R-clip"}},
+    {"name": "eyes_happy", "file": "parts/eyes_happy.svg", "parent": "head", "pivot": [256, 196], "z": 50, "rest": {"opacity": 0}},
+    {"name": "eyes_closed", "file": "parts/eyes_closed.svg", "parent": "head", "pivot": [256, 206], "z": 50, "rest": {"opacity": 0}},
+    {"name": "beak_lower", "file": "parts/beak_lower.svg", "parent": "head", "pivot": [272, 246], "z": 54},
+    {"name": "beak_upper", "file": "parts/beak_upper.svg", "parent": "head", "pivot": [256, 236], "z": 55},
+    {"name": "goggles", "file": "parts/goggles.svg", "parent": "head", "pivot": [256, 112], "z": 60},
+    {"name": "glint", "file": "parts/glint.svg", "parent": "goggles", "pivot": [214, 112], "z": 61, "clip": {"part": "goggles", "id": "goggles-lensL"}, "rest": {"opacity": 0}},
+    {"name": "sweat", "file": "parts/sweat.svg", "parent": "head", "pivot": [372, 133], "z": 62, "rest": {"opacity": 0}},
+    {"name": "z1", "file": "parts/z1.svg", "parent": "char", "pivot": [375, 129], "z": 70, "rest": {"opacity": 0}},
+    {"name": "z2", "file": "parts/z2.svg", "parent": "char", "pivot": [427, 69], "z": 70, "rest": {"opacity": 0}}
+  ],
+  "poses": {
+    "rest": {},
+    "pilot": {
+      "wheel": {"opacity": 1},
+      "flipper_L": {"rot": -38, "tx": 6},
+      "flipper_R": {"rot": 38, "tx": -6}
+    }
+  }
+}

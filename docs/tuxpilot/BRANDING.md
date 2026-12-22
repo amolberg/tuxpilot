@@ -2,8 +2,10 @@
 
 Status: **v1 implemented (M11, Phase 2)**. Done: the home title "TuxPilot"; the version line left stock (upstream
 version visible); "TuxPilot starting"; an About TuxPilot settings page (mascot, tagline **sudo drive**, versions,
-credits, sunnypilot acknowledgment); an original flat penguin mascot (`tuxpilot/assets/mascot.svg` + 64/96/180 px
-PNGs). Not done (open choices): the startup spinner and the sound pack. Alerts and the onroad HUD are untouched.
+credits, sunnypilot acknowledgment); an original penguin mascot. **Mascot v2 (M13)** replaces the v1 clip-art
+penguin: a rigged, animated co-pilot (`tuxpilot/assets/mascot/`, static `mascot.svg` + 64/96/180/256/512 px PNGs, and
+six clips as sprite sheets shared 1:1 with the MG Utility plugin, see [MASCOT-PLAYER.md](MASCOT-PLAYER.md)). It
+animates only on the About page (`wave`, then `idle`) and the offroad "starting" view (`thinking`). Not done (open choices): the startup spinner and the sound pack. Alerts and the onroad HUD are untouched.
 Constants live in `tuxpilot/branding.py`. **Not verified on a device and no screenshot**: the mici UI needs built
 native parts (msgq, raylib) to render, which this PC doesn't have without a full build. Checks are offline unit
 tests (`tuxpilot/tests/test_branding.py`) and `ruff`.
@@ -72,7 +74,8 @@ tests (`tuxpilot/tests/test_branding.py`) and `ruff`.
    `settings.py` (add the TuxPilot page), optionally `spinner.py` (texture path) and `soundd.py` (pack loader).
    Each one gets a PATCHES.md entry. Keep every patch a one-to-three-line call into `tuxpilot/branding.py`, so
    upstream merges stay trivial.
-3. Assets in `tuxpilot/assets/` (mascot PNGs at the sizes the mici UI uses: 64/96/180 px, spinner 512 px).
+3. Assets in `tuxpilot/assets/` (mascot: `tuxpilot/assets/mascot/`, static PNGs at 64/96/180/256/512 px and the
+   animated sprite sheets; a spinner would use the 512 px one).
 4. A UI screenshot check with openpilot's UI test tooling (`openpilot/selfdrive/ui/tests/`), so the branded
    screens render.
 

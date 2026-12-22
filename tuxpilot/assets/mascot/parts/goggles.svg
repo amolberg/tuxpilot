@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TuxPilot mascot v2 rig part. Original artwork drawn for TuxPilot (MIT). Shared 512x512 canvas. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="goggles-head-clip"><path d="M256,62 C344,62 384,112 384,172 C384,236 330,278 256,278 C182,278 128,236 128,172 C128,112 168,62 256,62 Z"/></clipPath>
+    <linearGradient id="goggles-lens-gradL" gradientUnits="userSpaceOnUse" x1="200" y1="94" x2="228" y2="132">
+      <stop offset="0" stop-color="#7FE3D8"/><stop offset="0.5" stop-color="#2EC4B6"/><stop offset="1" stop-color="#1A8F86"/>
+    </linearGradient>
+    <linearGradient id="goggles-lens-gradR" gradientUnits="userSpaceOnUse" x1="284" y1="94" x2="312" y2="132">
+      <stop offset="0" stop-color="#7FE3D8"/><stop offset="0.5" stop-color="#2EC4B6"/><stop offset="1" stop-color="#1A8F86"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#goggles-head-clip)">
+    <path d="M110,160 Q256,58 402,160" fill="none" stroke="#16181D" stroke-width="28"/>
+    <path d="M110,160 Q256,58 402,160" fill="none" stroke="#1A8F86" stroke-width="18"/>
+    <path d="M110,153 Q256,51 402,153" fill="none" stroke="#2EC4B6" stroke-width="5" stroke-opacity="0.8"/>
+  </g>
+  <rect x="240" y="104" width="32" height="14" rx="6" fill="#E58A1F" stroke="#16181D" stroke-width="6"/>
+  <circle cx="214" cy="112" r="31" fill="#E58A1F" stroke="#16181D" stroke-width="7"/>
+  <circle cx="214" cy="112" r="31" fill="none" stroke="#FFB23F" stroke-width="5" stroke-dasharray="40 200" transform="rotate(200 214 112)"/>
+  <circle id="goggles-lensL" cx="214" cy="112" r="21" fill="url(#goggles-lens-gradL)"/>
+  <circle cx="214" cy="112" r="21" fill="none" stroke="#16181D" stroke-width="4"/>
+  <path d="M201,108 A14,14 0 0 1 211,98" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="223" cy="121" r="2.6" fill="#FFFFFF" fill-opacity="0.8"/>
+  <circle cx="298" cy="112" r="31" fill="#E58A1F" stroke="#16181D" stroke-width="7"/>
+  <circle cx="298" cy="112" r="31" fill="none" stroke="#FFB23F" stroke-width="5" stroke-dasharray="40 200" transform="rotate(200 298 112)"/>
+  <circle id="goggles-lensR" cx="298" cy="112" r="21" fill="url(#goggles-lens-gradR)"/>
+  <circle cx="298" cy="112" r="21" fill="none" stroke="#16181D" stroke-width="4"/>
+  <path d="M285,108 A14,14 0 0 1 295,98" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="307" cy="121" r="2.6" fill="#FFFFFF" fill-opacity="0.8"/>
+</svg>

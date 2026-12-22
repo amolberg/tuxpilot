@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TuxPilot mascot v2 rig part. Original artwork drawn for TuxPilot (MIT). Shared 512x512 canvas. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <ellipse id="eye_R-clip" cx="294" cy="196" rx="24.5" ry="30.5"/>
+  </defs>
+  <ellipse cx="294" cy="196" rx="27" ry="33" fill="#FFFFFF"/>
+  <ellipse cx="294" cy="196" rx="27" ry="33" fill="none" stroke="#16181D" stroke-width="6"/>
+</svg>

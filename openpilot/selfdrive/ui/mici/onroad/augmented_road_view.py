@@ -2,6 +2,7 @@ import numpy as np
 import raylib_nb as rl
 from openpilot.cereal import log
 from tuxpilot import branding  # TuxPilot
+from tuxpilot.ui import mascot  # TuxPilot
 from opendbc.car.structs import car
 from openpilot.cereal.visionipc import VisionStreamType
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
@@ -225,6 +226,7 @@ class AugmentedRoadView(CameraView):
     if not ui_state.started:
       rl.draw_rectangle_rec(self.rect, rl.BLACK)
       self._render_offroad_text(rl.Rectangle(self.rect.x + SIDE_PANEL_WIDTH, self.rect.y, self.rect.width - SIDE_PANEL_WIDTH, self.rect.height))
+      mascot.draw_starting(self.rect, self._offroad_label.text)  # TuxPilot: offroad "starting" view only
       self._hud_renderer.set_wheel_critical_icon(False)
       self._driver_state_renderer.set_warning(False)
       self._render_left_panel(False)

@@ -6,9 +6,11 @@ TAGLINE = "sudo drive"  # owner decision, exact text
 
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 
-# The TuxPilot mascot is an original flat penguin drawn for TuxPilot (tuxpilot/assets/mascot.svg),
-# not the Larry Ewing Tux artwork. PNG renders at the sizes the mici UI uses.
-MASCOT_SIZES = (64, 96, 180)
+# The TuxPilot mascot (v2) is an original penguin co-pilot drawn for TuxPilot, not the Larry Ewing Tux artwork.
+# Source rig, clips and build script in tuxpilot/assets/mascot/; static exports (rest pose) at these sizes, and
+# animated sprite sheets in tuxpilot/assets/mascot/sheets/ (played by tuxpilot/ui/mascot.py).
+MASCOT_DIR = os.path.join(ASSETS_DIR, "mascot")
+MASCOT_SIZES = (64, 96, 180, 256, 512)
 
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -27,7 +29,7 @@ def mascot_path(size: int = 64) -> str | None:
   """Absolute path to the mascot PNG closest to (and not smaller than) `size`, for gui_app.texture().
   None if that file isn't a real PNG (e.g. an LFS pointer), so callers fall back to no icon."""
   best = next((s for s in MASCOT_SIZES if s >= size), MASCOT_SIZES[-1])
-  path = os.path.join(ASSETS_DIR, f"mascot_{best}.png")
+  path = os.path.join(MASCOT_DIR, f"mascot_{best}.png")
   return path if is_png(path) else None
 
 

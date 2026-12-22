@@ -16,6 +16,15 @@ openpilot/selfdrive/modeld/models/big_*_tinygrad.pkl filter=lfs diff=lfs merge=l
 # from comma's bucket (tools/lfs.sh -> lfs.py, OPENPILOT_LFS_BUCKET), which doesn't have ours. Must stay after the
 # LFS lines above so it overrides them. See docs/tuxpilot/PATCHES.md.
 tuxpilot/assets/** -filter -diff -merge binary
+# TuxPilot: the mascot previews and design rounds (docs/tuxpilot/mascot/) are never Git LFS either: small files that
+# reviewers look at on GitHub. See docs/tuxpilot/PATCHES.md.
+docs/tuxpilot/mascot/** -filter -diff -merge binary
+# TuxPilot: the mascot's sources (build script, rig, clips, part SVGs) and the round notes stay diffable text. They
+# don't set filter, so they stay out of LFS like the rest of the two directories above.
+tuxpilot/assets/mascot/**/*.py text diff merge
+tuxpilot/assets/mascot/**/*.json text diff merge
+tuxpilot/assets/mascot/**/*.svg text diff merge
+docs/tuxpilot/mascot/**/*.md text diff merge
 
 openpilot/selfdrive/car/tests/test_models_segs.txt filter=lfs diff=lfs merge=lfs -text
 openpilot/common/hardware/comma/updater filter=lfs diff=lfs merge=lfs -text
