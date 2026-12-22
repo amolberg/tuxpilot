@@ -7,6 +7,8 @@ Python 3.12 works; no comma device, no openpilot build.
 
 ## Quick start
 
+Running the tests, or a dependency problem on a clean PC: see [TESTING.md](TESTING.md) for the full dev setup.
+
 From a checkout of the TuxPilot openpilot repo (branch `tuxpilot`):
 
 ```bash

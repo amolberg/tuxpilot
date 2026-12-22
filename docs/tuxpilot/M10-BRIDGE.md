@@ -63,6 +63,8 @@ the next start; every head unit then has to pair again.
 
 ## Tests
 
+Clean-PC setup and the exact run lines: [bridge/TESTING.md](bridge/TESTING.md).
+
 Offline, in a plain venv (no SCons build; `opendbc_repo` from any checkout):
 
 ```bash
