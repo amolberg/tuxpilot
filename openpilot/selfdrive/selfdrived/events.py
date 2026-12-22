@@ -393,6 +393,16 @@ def invalid_lkas_setting_alert(CP: car.CarParams, CS: car.CarState, sm: messagin
   return NormalPermanentAlert("Invalid LKAS setting", text)
 
 
+# TuxPilot: green light / lead departure chime (sunnypilot e2eChime). The lead check picks the text only.
+def e2e_chime_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  text = "Lead Car Moving" if sm['radarState'].leadOne.present else "Green Light"
+  return Alert(
+    text,
+    "",
+    AlertStatus.normal, AlertSize.small,
+    Priority.LOW, VisualAlert.none, AudibleAlert.prompt, 3.)
+
+
 
 EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # ********** events with no alerts **********
@@ -1033,6 +1043,10 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.userBookmarkNotPaired: {
     ET.PERMANENT: NormalPermanentAlert("Bookmark Saved", "pair to connect\nto view", duration=1.5),
+  },
+
+  EventName.e2eChime: {  # TuxPilot
+    ET.PERMANENT: e2e_chime_alert,
   },
 }
 

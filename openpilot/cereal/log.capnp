@@ -144,6 +144,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
 
     # TuxPilot events: keep at the end; renumber after an upstream sync that adds values (see docs/tuxpilot/PATCHES.md)
     laneChangeRoadEdge @107;  # TuxPilot
+    e2eChime @108;  # TuxPilot
   }
 }
 

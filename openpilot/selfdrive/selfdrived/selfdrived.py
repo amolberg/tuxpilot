@@ -26,6 +26,7 @@ from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroa
 from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware import HARDWARE
 from tuxpilot.sunnypilot.selfdrive.controls.lib.relc import RoadEdgeLaneChangeController  # TuxPilot
+from tuxpilot.sunnypilot.selfdrive.controls.lib.e2e_alerts_helper import E2EAlertsHelper  # TuxPilot
 
 REPLAY = "REPLAY" in os.environ
 SIMULATION = "SIMULATION" in os.environ
@@ -135,6 +136,7 @@ class SelfdriveD:
     self.state_machine = StateMachine()
     self.rk = Ratekeeper(100, print_delay_threshold=None)
     self.relc = RoadEdgeLaneChangeController(param_thread=True)  # TuxPilot
+    self.e2e_alerts = E2EAlertsHelper(param_thread=True)  # TuxPilot
 
     # Determine startup event
     self.startup_event = EventName.startup if build_metadata.openpilot.comma_remote and build_metadata.tested_channel else EventName.startupMaster
@@ -321,6 +323,10 @@ class SelfdriveD:
     if self.excessive_actuation:
       self.events.add(EventName.excessiveActuation)
     # ******************************************************************************************
+
+    # TuxPilot: green light / lead departure chime (never while moving or engaged)
+    if self.e2e_alerts.update(self.sm, CS, self.enabled):
+      self.events.add(EventName.e2eChime)
 
     # Handle lane change
     if self.sm.updated['modelV2']:  # TuxPilot: mirror of modeld's RELC, for the alert
