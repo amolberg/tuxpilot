@@ -37,6 +37,7 @@ are a joke on the surface only. Underneath, TuxPilot stays as close to stock ope
 - [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md): how to pull upstream, Lukas's MG4 branches and sunnypilot features
 - [SIGNALS.md](SIGNALS.md): MG4 CAN signal inventory and gap list *(M1)*
 - [DRIVE-CAPTURE.md](DRIVE-CAPTURE.md): what to note on a drive so signals can be decoded *(M1)*
+- [DRIVETEST.md](DRIVETEST.md): install, test and roll back the `tuxpilot-drivetest` candidate *(M14)*
 - [SUNNYPILOT-MENU.md](SUNNYPILOT-MENU.md): sunnypilot features worth taking *(M3)*
 - [CAR-BRIDGE.md](CAR-BRIDGE.md): design for the head-unit app bridge *(M4)*
 - [BRANDING.md](BRANDING.md): where the TuxPilot name and mascot may appear *(M5)*
