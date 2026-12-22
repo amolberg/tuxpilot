@@ -40,6 +40,7 @@ are a joke on the surface only. Underneath, TuxPilot stays as close to stock ope
 - [SUNNYPILOT-MENU.md](SUNNYPILOT-MENU.md): sunnypilot features worth taking *(M3)*
 - [CAR-BRIDGE.md](CAR-BRIDGE.md): design for the head-unit app bridge *(M4)*
 - [BRANDING.md](BRANDING.md): where the TuxPilot name and mascot may appear *(M5)*
+- [MASCOT-PLAYER.md](MASCOT-PLAYER.md): the animated mascot's sprite sheets, manifest and timing rule, shared with MG Utility *(M13)*
 - [`tasks/`](tasks/): specs handed to worker threads
 - [`proposals/`](proposals/): safety-relevant change proposals (need explicit approval)
 

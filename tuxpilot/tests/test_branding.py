@@ -32,14 +32,15 @@ class TestBranding(unittest.TestCase):
     self.assertEqual(branding.starting_text(), "TuxPilot starting")
 
   def test_mascot_assets(self):
-    self.assertTrue(os.path.isfile(os.path.join(branding.ASSETS_DIR, "mascot.svg")))
+    self.assertTrue(os.path.isfile(os.path.join(branding.MASCOT_DIR, "mascot.svg")))
     for size in branding.MASCOT_SIZES:
       path = branding.mascot_path(size)
       self.assertIsNotNone(path)
       self.assertTrue(os.path.isabs(path))  # gui_app.texture() joins onto ASSETS_DIR; absolute paths win
       self.assertEqual(png_size(path), (size, size))
     self.assertEqual(branding.mascot_path(50), branding.mascot_path(64))
-    self.assertEqual(branding.mascot_path(1000), branding.mascot_path(180))
+    self.assertEqual(branding.mascot_path(100), branding.mascot_path(180))
+    self.assertEqual(branding.mascot_path(1000), branding.mascot_path(512))
 
   def test_mascot_falls_back_when_not_png(self):
     # On the device an LFS pointer (or missing file) must give "no icon", never a non-PNG passed to the UI.
@@ -47,7 +48,7 @@ class TestBranding(unittest.TestCase):
       pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:" + "0" * 64 + "\nsize 8221\n"
       with open(os.path.join(tmp, "mascot_64.png"), "w") as f:
         f.write(pointer)
-      with mock.patch.object(branding, "ASSETS_DIR", tmp):
+      with mock.patch.object(branding, "MASCOT_DIR", tmp):
         self.assertIsNone(branding.mascot_path(64))  # LFS pointer
         self.assertIsNone(branding.mascot_path(96))  # missing file
       self.assertFalse(branding.is_png(os.path.join(tmp, "mascot_64.png")))
@@ -55,16 +56,20 @@ class TestBranding(unittest.TestCase):
 
   def test_assets_not_in_lfs(self):
     # TuxPilot assets must be plain git blobs: the device's updater only fetches LFS objects from comma's bucket.
+    # The mascot previews in docs/tuxpilot/mascot/ stay out of LFS too (small files, reviewed on GitHub).
+    files = [os.path.relpath(os.path.join(d, f), REPO)
+             for top in (branding.ASSETS_DIR, os.path.join(REPO, "docs", "tuxpilot", "mascot"))
+             for d, _, names in os.walk(top) for f in names]
+    files += ["tuxpilot/assets/mascot/sheets/new_clip_64.png", "docs/tuxpilot/mascot/new.gif"]  # future files too
     try:
-      out = subprocess.run(["git", "-C", REPO, "check-attr", "filter", "--",
-                            *[os.path.relpath(os.path.join(branding.ASSETS_DIR, f), REPO) for f in os.listdir(branding.ASSETS_DIR)]],
-                           capture_output=True, text=True, check=True).stdout
+      out = subprocess.run(["git", "-C", REPO, "check-attr", "filter", "--", *files], capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
       self.skipTest("not a git checkout")
+    self.assertGreater(len(files), 50)
     self.assertNotIn("filter: lfs", out)
 
   def test_mascot_is_original(self):
-    svg = read(branding.ASSETS_DIR, "mascot.svg")
+    svg = read(branding.MASCOT_DIR, "mascot.svg")
     self.assertIn("original", svg)
     self.assertNotIn("Larry Ewing", svg.replace("Not the Larry Ewing Tux artwork", ""))
 
@@ -78,6 +83,7 @@ class TestBranding(unittest.TestCase):
   def test_upstream_hooks_present(self):
     self.assertIn("UnifiedLabel(branding.NAME", read(MICI, "layouts", "home.py"))
     self.assertIn("branding.starting_text()", read(MICI, "onroad", "augmented_road_view.py"))
+    self.assertIn("mascot.draw_starting(", read(MICI, "onroad", "augmented_road_view.py"))  # M13, see test_mascot.py
     self.assertIn("about_button(SettingsBigButton)", read(MICI, "layouts", "settings", "settings.py"))
 
   def test_safety_texts_untouched(self):

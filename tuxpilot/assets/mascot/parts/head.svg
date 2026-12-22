@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TuxPilot mascot v2 rig part. Original artwork drawn for TuxPilot (MIT). Shared 512x512 canvas. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="head-clip"><path d="M256,62 C344,62 384,112 384,172 C384,236 330,278 256,278 C182,278 128,236 128,172 C128,112 168,62 256,62 Z"/></clipPath>
+    <clipPath id="head-mask-clip"><path d="M256,166 C266,146 292,138 314,144 C346,152 360,182 358,214 C356,244 314,262 256,262 C198,262 156,244 154,214 C152,182 166,152 198,144 C220,138 246,146 256,166 Z"/></clipPath>
+    <clipPath id="head-rim-clip"><rect x="0" y="0" width="290" height="200"/></clipPath>
+  </defs>
+  <path d="M234,80 C228,58 242,40 264,34 C256,46 257,57 263,66 C270,53 283,47 297,49 C286,58 282,70 282,84 Z" fill="#3B4252"/>
+  <path d="M262,40 C252,50 254,62 262,72" fill="none" stroke="#2B303C" stroke-width="5" stroke-linecap="round"/>
+  <path id="head-shape" d="M256,62 C344,62 384,112 384,172 C384,236 330,278 256,278 C182,278 128,236 128,172 C128,112 168,62 256,62 Z" fill="#2B303C"/>
+  <g clip-path="url(#head-clip)">
+    <path d="M256,62 C344,62 384,112 384,172 C384,236 330,278 256,278 C182,278 128,236 128,172 C128,112 168,62 256,62 Z" fill="#3B4252" transform="translate(-16,-3)"/>
+    <g clip-path="url(#head-rim-clip)">
+      <path d="M256,62 C344,62 384,112 384,172 C384,236 330,278 256,278 C182,278 128,236 128,172 C128,112 168,62 256,62 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="10" transform="translate(6,6)"/>
+    </g>
+    <path d="M256,166 C266,146 292,138 314,144 C346,152 360,182 358,214 C356,244 314,262 256,262 C198,262 156,244 154,214 C152,182 166,152 198,144 C220,138 246,146 256,166 Z" fill="#E3D7BE"/>
+    <g clip-path="url(#head-mask-clip)">
+      <path d="M256,166 C266,146 292,138 314,144 C346,152 360,182 358,214 C356,244 314,262 256,262 C198,262 156,244 154,214 C152,182 166,152 198,144 C220,138 246,146 256,166 Z" fill="#F6F0E1" transform="translate(-6,-7)"/>
+    </g>
+    <ellipse cx="190" cy="236" rx="15" ry="8" fill="#FFB23F" fill-opacity="0.32"/>
+    <ellipse cx="322" cy="236" rx="15" ry="8" fill="#FFB23F" fill-opacity="0.32"/>
+  </g>
+</svg>

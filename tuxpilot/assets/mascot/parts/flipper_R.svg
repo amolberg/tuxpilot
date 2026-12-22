@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TuxPilot mascot v2 rig part. Original artwork drawn for TuxPilot (MIT). Shared 512x512 canvas. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="flipper_R-clip"><path d="M322,262 C362,266 396,300 408,348 C418,392 414,420 398,418 C382,416 360,386 344,354 C330,326 316,302 310,284 C306,270 312,262 322,262 Z"/></clipPath>
+  </defs>
+  <path d="M322,262 C362,266 396,300 408,348 C418,392 414,420 398,418 C382,416 360,386 344,354 C330,326 316,302 310,284 C306,270 312,262 322,262 Z" fill="#2B303C"/>
+  <g clip-path="url(#flipper_R-clip)">
+    <path d="M322,262 C362,266 396,300 408,348 C418,392 414,420 398,418 C382,416 360,386 344,354 C330,326 316,302 310,284 C306,270 312,262 322,262 Z" fill="#3B4252" transform="translate(-7,-6)"/>
+  </g>
+  <path d="M322,262 C362,266 396,300 408,348 C418,392 414,420 398,418 C382,416 360,386 344,354 C330,326 316,302 310,284 C306,270 312,262 322,262 Z" fill="none" stroke="#16181D" stroke-width="8" stroke-linejoin="round"/>
+</svg>

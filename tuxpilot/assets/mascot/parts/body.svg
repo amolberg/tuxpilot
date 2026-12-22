@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TuxPilot mascot v2 rig part. Original artwork drawn for TuxPilot (MIT). Shared 512x512 canvas. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="body-clip"><path d="M256,214 C330,214 382,262 394,336 C404,414 368,480 256,482 C144,480 108,414 118,336 C130,262 182,214 256,214 Z"/></clipPath>
+    <clipPath id="body-rim-clip"><rect x="0" y="0" width="300" height="420"/></clipPath>
+  </defs>
+  <path d="M256,214 C330,214 382,262 394,336 C404,414 368,480 256,482 C144,480 108,414 118,336 C130,262 182,214 256,214 Z" fill="#2B303C"/>
+  <g clip-path="url(#body-clip)">
+    <path d="M256,214 C330,214 382,262 394,336 C404,414 368,480 256,482 C144,480 108,414 118,336 C130,262 182,214 256,214 Z" fill="#3B4252" transform="translate(-16,-12)"/>
+    <g clip-path="url(#body-rim-clip)">
+      <path d="M256,214 C330,214 382,262 394,336 C404,414 368,480 256,482 C144,480 108,414 118,336 C130,262 182,214 256,214 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="10" transform="translate(6,5)"/>
+    </g>
+  </g>
+</svg>

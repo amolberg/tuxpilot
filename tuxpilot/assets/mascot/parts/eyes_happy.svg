@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TuxPilot mascot v2 rig part. Original artwork drawn for TuxPilot (MIT). Shared 512x512 canvas. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <path d="M196,206 Q218,174 240,206" fill="none" stroke="#16181D" stroke-width="9" stroke-linecap="round"/>
+  <path d="M272,206 Q294,174 316,206" fill="none" stroke="#16181D" stroke-width="9" stroke-linecap="round"/>
+</svg>
