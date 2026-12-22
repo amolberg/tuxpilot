@@ -3,8 +3,9 @@
 Sources: `opendbc/dbc/mg_canfd.dbc`, `opendbc/car/mg/{carstate,values,fingerprints,mgcanfd,radar_interface}.py`,
 `opendbc/safety/modes/mg_canfd.h` on `amolberg/opendbc` `tuxpilot` (= Lukas Lötkolben's `mg4-ev-20261111`).
 Naming hints come from the older-MG DBC `opendbc/dbc/mg.dbc` (`*_HSC2_*`) and the head-unit firmware decomp
-(names only: the head unit sits on a different bus). Route observations: see
-[`re/route-73d49d6e-00000122.md`](re/route-73d49d6e-00000122.md) (generated with `tuxpilot/tools/`).
+(names only: the head unit sits on a different bus). Route observations are in
+[`re/route-73d49d6e-00000122.md`](re/route-73d49d6e-00000122.md) (generated with `tuxpilot/tools/` from Lukas's
+public route `73d49d6e14131585/00000122--524c127afa`, all 27 rlogs).
 
 ## Bus layout (comma four, `vw_a` harness at the front camera FVCM)
 
@@ -12,7 +13,7 @@ Naming hints come from the older-MG DBC `opendbc/dbc/mg.dbc` (`*_HSC2_*`) and th
 |---|---|---|
 | 0 (`Bus.pt`) | Vehicle side of the camera connector (CAN FD) | Everything the FVCM receives from the car: ESP, EPS/SAS, gas/brake, gear, doors, BCM, cruise buttons |
 | 2 (`Bus.cam`) | Camera side (FVCM output) | `LKA_CMD` 0x89, `ACC_CMD` 0x16E, `LKA_STATE` 0x1DA, `RADAR_OBJ` 0x359 (the camera's fused ACC target) |
-| 1 | Unused by the port | The FW query is set to bus 1 but the MG4 does not answer it (fingerprinted on CAN; `FINGERPRINT=MG_4_EV` forced in `launch_env.sh`) |
+| 1 | **Not used by the port, but live**: a gatewayed body/chassis bus (68 addresses on the public route, none in the DBC) | Repeats many bus 0 signals under other IDs (blinker lamps `0x0F1`, `BrkPdlSw` `0x08A`, gear `0x1F5`, seatbelt `0x163`, driver door `0x362`). The best place to look for body-side signals (mirror BSD lamps, lights, wipers). The FW query targets bus 1, but the MG4 doesn't answer it (`FINGERPRINT=MG_4_EV` is forced in `launch_env.sh`) |
 
 The CAN FD frames are AUTOSAR containers of 12-byte PDUs. Protected PDUs carry CRC8 (J1850, poly 0x1D) in PDU
 byte 0 and a 0–14 counter in PDU byte 1. **Implication for reverse engineering:** within any 12-byte PDU, bits
@@ -73,12 +74,24 @@ Interpretation (unverified until we have a drive log):
   the FVCM's CAN FD bus, the signal isn't visible to the comma at all. In that case we'd need a different tap point,
   which is out of scope. The drive capture will tell.
 
-Search strategy for the drive log (with `tuxpilot/tools/can_correlate.py`):
-1. Look for a **2-bit field** (values 0/1/2) on bus 0 or 2, at a low/medium rate (10–50 Hz), that is 0 most of
-   the time. It goes to 1 while a car is in the blind spot, and to 2 if the blinker is on at the same time. There
-   should be two such fields (L/R), probably in the same PDU.
-2. Start with the undecoded fingerprint addresses above, then any address on bus 2 that isn't in the DBC.
+Search strategy for the drive log (with `tuxpilot/tools/can_correlate.py --timeline notes.csv --envelope 1.0 --fields`):
+1. Look for a **2-bit field** (values 0/1/2) on bus 1, 2 or 0, at a low/medium rate (10–50 Hz), that is 0 most
+   of the time. It goes to 1 while a car is in the blind spot, and to 2 if the blinker is on at the same time.
+   There should be two such fields (L/R), probably in the same PDU.
+2. Candidates already flagged on the public route (pulse-like bits that match nothing in carState; details in the
+   [route report](re/route-73d49d6e-00000122.md#blind-spot--lane-change-assist-candidates)):
+   bus 1 `0x362` 33.0 (body frame that also carries the driver door), bus 2 `0x2D5` 7.2/9.6–9.7 (pulses right
+   after a lane change), bus 2 `0x3F3` bytes 6 and 29–35, and bus 1 `0x0C6` 20.5 / `0x047` 18.6–18.7. Then the
+   undecoded fingerprint addresses above.
 3. Confirm by playback: the candidate is 1 on every noted pass, 0 otherwise, and goes to 2 only with the blinker on.
+4. Which bus it's on matters for M2. Bus 1 needs a third parser in `get_can_parsers` (still RX only).
+   `BlindspotSignals.bus` takes a `Bus` key, so a bus-1 parser would need its own key.
+
+Lukas's newer `mg4-ev-20261203` branch has no BSD signal either. It renames 0x1DA to `ACC_STATE` and adds
+`AccMainOn` (relevant for MADS, see SUNNYPILOT-MENU.md).
+
+Other findings from the route: bus 0 `0x32E` 18.6/18.7 is a steady left/right "indicator active" state (MCC 0.94
+against `leftBlinker`), which is a good DBC addition for a non-blinking blinker signal.
 
 ## Gap list: what openpilot's `CarState` can carry vs. what MG4 fills
 

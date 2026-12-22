@@ -66,19 +66,20 @@ Do each one **3 times**, with ~3 s between on and off, and say the label each ti
 1. Note the **date and approximate start time** of the drive, and how long it was.
 2. Turn the car off and wait for the comma to go offroad. The device maintainer pulls the **rlogs** (full CAN
    logs, not just qlogs) for that route. You don't need to do anything on the device.
-3. Send the voice memo (or a transcript), or type the labels into a CSV like this (times from the memo, `0` = the
-   "sync" mark):
+3. Send the voice memo (or a transcript), or type the labels into a CSV. Either use **memo times** (seconds after
+   the "sync" mark, which we convert using that bookmark's time in the log) or **clock times** read from the
+   phone (`HH:MM:SS`, say which time zone):
 
    ```csv
    label,start_s,end_s,note
-   left BSD,312.0,315.5,truck overtaking
-   left LCA,402.0,404.0,
-   blinker right clear,450.0,453.0,
-   door FL,1820.0,1823.0,parked
+   bsd_left,312.0,315.5,truck overtaking
+   lca_left,402.0,404.0,
+   blinker_right_clear,450.0,453.0,
+   door_fl,14:32:10,14:32:13,parked (clock time)
    ```
 
-   This is the timeline format `tuxpilot/tools/can_correlate.py` reads (see `tuxpilot/tools/README.md`). The
-   bookmarks in the log anchor the voice-memo times.
+   This is the timeline format `tuxpilot/tools/can_correlate.py` reads (see `tuxpilot/tools/README.md`).
+   An empty `end_s` means a single moment.
 
 That's it. One good drive with 10+ blind-spot passes per side should be enough to confirm the BSD signal and
 enable it.
