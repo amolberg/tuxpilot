@@ -9,6 +9,7 @@ from openpilot.selfdrive.ui.mici.layouts.settings.software import SoftwareLayout
 from openpilot.selfdrive.ui.mici.layouts.settings.firehose import FirehoseLayout
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from tuxpilot.ui.about import about_button  # TuxPilot
+from tuxpilot.ui.car_screen import car_screen_button  # TuxPilot
 
 
 class SettingsBigButton(BigButton):
@@ -52,6 +53,7 @@ class SettingsLayout(NavScroller):
       software_btn,
       firehose_btn,
       developer_btn,
+      car_screen_button(SettingsBigButton),  # TuxPilot: car screen (bridge switches, pairing)
       about_button(SettingsBigButton),  # TuxPilot: About TuxPilot
     ])
 

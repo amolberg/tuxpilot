@@ -55,7 +55,20 @@ already ships: `pycapnp` (cereal), `cryptography` (via `PyJWT[crypto]`, only for
 
 ## Enable it on the device
 
-Over SSH, offroad:
+On the comma four, parked: **Settings → car screen** (next to "tuxpilot"):
+
+| Entry | What it does |
+|---|---|
+| car screen link | `TuxBridgeEnabled`: runs `tuxbridged` |
+| allow changes | `TuxBridgeWrites`: paired car screens may change the allowlisted settings (CONTRACT.md 5.3). Switching it reconnects connected screens |
+| pair | QR code, the 6-digit code (large), the certificate check `XXXX XXXX` to compare during code pairing, the address and a 2-minute countdown. Right after switching the link on it waits for the bridge's certificate ("starting..."); without an address it says "connect to Wi-Fi or turn on tethering". One use; leaving the page cancels the code; "new code" after expiry |
+| unpair all | Shows how many car screens are paired; revokes all of them after a slide-to-confirm. Connected screens are disconnected within about 1 s |
+
+Every entry is disabled while driving, and the pairing page closes when the car starts. Code:
+`tuxpilot/ui/car_screen_model.py` (logic, tested on PC) and `tuxpilot/ui/car_screen.py` (thin raylib layer, **not
+rendered yet**: there is no UI build on the PC; it has to be checked on the device).
+
+The same over SSH, offroad:
 
 ```bash
 echo -n 1 > /data/params/d/TuxBridgeEnabled                   # manager starts tuxbridged within a second
@@ -103,6 +116,7 @@ export TUXPILOT_BRIDGE_ROUTE_DIR=/root/projects/tuxpilot-wt/cache/logs/73d49d6e1
 | `test_settings.py` | v1.1, unit level: the allowlist equals the contract table, every key is a real param of that type, every row (valid values incl. bounds read back; wrong types incl. bool-for-int; out of range; `live` keys onroad and unknown; `offroad` keys refused onroad and unknown), writes disabled, locks, read-only `Mads`, reason order, read-back mismatch, the audit line, the mock's params file |
 | `test_writes.py` | v1.1 over sockets: `features` per "allow changes", 1001 close and reconnect when it is switched (and writes stop at once), write + read-back + audit, onroad/offroad/unknown gating, `params.list` `writable`/`reason`/`unit`, every error keeps the connection, the 1 write/s limit (per token, survives a reconnect, no strike), read-back mismatch, v1.0 behaviour with writes off, every writable key end to end |
 | `test_mock.py` | Mock + pair CLI as separate processes over TLS with pinning, insecure dev mode, TLS mock refuses plain clients and system-CA validation, route replay, interactive commands reaching every `quiet` reason, the terminal QR decoded back with openpilot's QR decoder; v1.1: `--allow-writes`, values kept in the state dir across restarts, `--reset-params`, the `writes on/off` command |
+| `tuxpilot/tests/test_car_screen.py` | v1.1 car screen page logic: waits for the certificate (never creates it), gives up after 30 s, no network → address, QR payload equals the CLI's, code/certificate check/countdown, expiry, one use (paired + label), 5 wrong codes, leaving the page cancels only its own code, unpair all, offroad-only entries; end to end with the real server (QR and code pairing, replay refused, unpair all disconnects with 4401); static checks of the raylib layer and the settings hook |
 | `test_schema.py` | Committed schema and CONTRACT.md tables (topics, params allowlist, errors) equal what the code generates; every JSON example in CONTRACT.md is a valid frame; the v1.1 examples, every error code and `reason` are documented |
 
 ## Resource budget (measured on PC)
@@ -128,8 +142,10 @@ few times the PC figure, so the 3 % has to be measured on the device (below).
 ## Known limitations
 
 - No mDNS: the app uses the host from the QR code (fallback `192.168.43.1`, the comma hotspot).
-- No pairing screen on the comma yet: pairing is started over SSH with the CLI. Code pairing has a
-  trust-on-first-use gap for the certificate (CONTRACT.md 4.2); QR pairing doesn't.
+- Code pairing has a trust-on-first-use gap for the certificate (CONTRACT.md 4.2); QR pairing doesn't. The car
+  screen page shows the `XXXX XXXX` check for it.
+- The car screen page (v1.1) has not been rendered: its layout, font sizes and the QR size are unchecked.
+- Settings writes are logged (cloudlog), but there is no on-device history the app can show.
 - `car` only has `carState` fields until `tuxCarState` exists (SIGNALS.md). On the MG4 port `battery_level` is
   likely `null` (`fuelGauge` unset) and `cruise_enabled` was false while engaged in the recorded route.
 - Day counters in `context` (`disengagements_today`, `km_engaged_today`) restart with the process and aren't persisted.
@@ -156,3 +172,7 @@ few times the PC figure, so the 3 % has to be measured on the device (below).
 7. Head unit (Android 9): TLS 1.2 with the EC P-256 certificate, pinning, WebSocket client, staying connected
    across tethering hiccups.
 8. `quiet` against real alerts while driving (compare the app's log with the drive's qlog).
+9. v1.1: the car screen page renders and works on the comma four (switches, QR readable by the head unit's camera,
+   code size, countdown, disabled while driving, unpair all), the UI process can read the bridge's certificate dir
+   and write `TuxBridgePairing`, and a write from the head unit changes the real param and takes effect (e.g.
+   `QuietMode` within 2.5 s while driving, `IsLdwEnabled` refused while driving).

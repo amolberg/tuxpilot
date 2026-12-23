@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Start pairing a car screen: prints the QR payload (+ ASCII QR) and the 6-digit fallback code.
 
-On the device (SSH):   python -m tuxpilot.bridge.pair
+On the device:         Settings -> car screen -> pair (tuxpilot/ui/car_screen.py, same functions as below), or over SSH:
+                       python -m tuxpilot.bridge.pair
 Against the PC mock:   python -m tuxpilot.bridge.pair --state-dir ~/.cache/tuxpilot/bridge-mock --host 127.0.0.1
 
 The secret and the code are valid for 2 minutes and for one successful pairing. Running this again replaces the
@@ -13,6 +14,7 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import dataclass
 
 from tuxpilot.bridge.protocol import PAIRING_TTL_S, PORT
 
@@ -27,6 +29,51 @@ def pairing_payload(host: str, port: int, cert_sha256: str, secret: str) -> dict
   return {"v": 1, "host": host, "port": port, "cert_sha256": cert_sha256, "pairing_secret": secret}
 
 
+@dataclass(frozen=True)
+class PairingOffer:
+  """One pending pairing as the user sees it: QR payload, 6-digit code, certificate check."""
+  payload: dict
+  code: str
+  ttl_s: float
+  cert_sha256: str
+  spki_sha256: str
+
+  @property
+  def qr_text(self) -> str:
+    return json.dumps(self.payload, separators=(",", ":"))
+
+  @property
+  def code_display(self) -> str:
+    return f"{self.code[:3]} {self.code[3:]}"
+
+  @property
+  def cert_check(self) -> str:
+    """`XXXX XXXX`: the first 8 hex digits of cert_sha256, compared by the user during code pairing."""
+    from tuxpilot.bridge.tls import short_fingerprint
+    return short_fingerprint(self.cert_sha256)
+
+
+def create_offer(store, cert_path: str, host: str, port: int = PORT, ttl: float = PAIRING_TTL_S,
+                 pairing=None) -> PairingOffer:
+  """A new pending pairing (replaces any previous one) for an existing certificate. Never creates the certificate:
+  that is tuxbridged's job (or ensure_cert() in the CLI)."""
+  from tuxpilot.bridge.auth import Pairing
+  from tuxpilot.bridge.tls import fingerprints
+  fp = fingerprints(cert_path)
+  secret, code = (pairing or Pairing(store)).create(ttl)
+  return PairingOffer(pairing_payload(host, port, fp["cert_sha256"], secret), code, ttl, fp["cert_sha256"],
+                      fp["spki_sha256"])
+
+
+def device_host(params, on_device: bool) -> str | None:
+  """The address tuxbridged binds to (TuxBridgeInterface), or None while it has none (Wi-Fi/tethering off)."""
+  from tuxpilot.bridge.netif import resolve_bind_address
+  try:
+    return resolve_bind_address(params.get("TuxBridgeInterface"), on_device=on_device)
+  except ValueError:
+    return None
+
+
 def open_backend(state_dir: str | None):
   """(store, cert dir, default host). state_dir=None -> the device's Params."""
   from tuxpilot.bridge.store import JsonFileStore, ParamsStore
@@ -35,12 +82,9 @@ def open_backend(state_dir: str | None):
   from openpilot.common.hardware import PC
   from openpilot.common.params import Params
   from tuxpilot.bridge.bridged import state_dir as device_state_dir
-  from tuxpilot.bridge.netif import HOTSPOT_IP, resolve_bind_address
+  from tuxpilot.bridge.netif import HOTSPOT_IP
   params = Params()
-  try:
-    host = resolve_bind_address(params.get("TuxBridgeInterface"), on_device=not PC)
-  except ValueError:
-    host = None
+  host = device_host(params, on_device=not PC)
   if host is None:
     print(f"warning: no address on the bridge interface yet (hotspot off?), assuming {HOTSPOT_IP}", file=sys.stderr)
     host = HOTSPOT_IP
@@ -62,7 +106,7 @@ def main(argv=None) -> int:
   args = p.parse_args(argv)
 
   from tuxpilot.bridge.auth import Pairing, TokenStore
-  from tuxpilot.bridge.tls import ensure_cert, fingerprints, short_fingerprint
+  from tuxpilot.bridge.tls import ensure_cert
 
   store, cert_dir, host = open_backend(args.state_dir)
   if args.list:
@@ -78,21 +122,20 @@ def main(argv=None) -> int:
     return 0
 
   cert, _ = ensure_cert(cert_dir)
-  fp = fingerprints(cert)
-  secret, code = Pairing(store).create(args.ttl)
-  payload = pairing_payload(args.host or host, args.port, fp["cert_sha256"], secret)
+  offer = create_offer(store, cert, args.host or host, args.port, args.ttl)
   if args.json:
-    print(json.dumps({"payload": payload, "code": code, "ttl_s": args.ttl, **fp}))
+    print(json.dumps({"payload": offer.payload, "code": offer.code, "ttl_s": args.ttl,
+                      "cert_sha256": offer.cert_sha256, "spki_sha256": offer.spki_sha256}))
     return 0
 
-  text = json.dumps(payload, separators=(",", ":"))
+  text = offer.qr_text
   if not args.no_qr:
     from tuxpilot.bridge.qr import matrix, to_ascii
     print(to_ascii(matrix(text), dark_terminal=not args.light_terminal))
   print(f"\nQR payload: {text}")
-  print(f"Code (type it on the car screen if it has no camera): {code[:3]} {code[3:]}")
-  print(f"Certificate: {short_fingerprint(fp['cert_sha256'])}  (sha256 {fp['cert_sha256']})")
-  print(f"             OkHttp pin sha256/{fp['spki_sha256']}")
+  print(f"Code (type it on the car screen if it has no camera): {offer.code_display}")
+  print(f"Certificate: {offer.cert_check}  (sha256 {offer.cert_sha256})")
+  print(f"             OkHttp pin sha256/{offer.spki_sha256}")
   print(f"Valid for {args.ttl:.0f} s, one use.")
   return 0
 

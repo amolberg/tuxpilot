@@ -56,6 +56,13 @@ def ensure_cert(directory: str) -> tuple[str, str]:
   return cert_path, key_path
 
 
+def existing_cert(directory: str) -> str | None:
+  """The certificate path if tuxbridged has already created cert + key in `directory`, else None. Never creates
+  anything (the pairing page must not race the bridge into two different certificates)."""
+  cert_path, key_path = os.path.join(directory, CERT_FILE), os.path.join(directory, KEY_FILE)
+  return cert_path if os.path.isfile(cert_path) and os.path.isfile(key_path) else None
+
+
 def cert_der(cert_path: str) -> bytes:
   with open(cert_path) as f:
     return ssl.PEM_cert_to_DER_cert(f.read())

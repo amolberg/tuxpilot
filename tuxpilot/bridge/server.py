@@ -397,6 +397,7 @@ class BridgeServer:
     now = self.clock()
     if now - self._writes_polled >= P.WRITES_POLL_S:
       self.poll_writes()
+      self.close_revoked()
     for s in list(self.sessions):
       s.schedule(now, quiet_changed)
 
@@ -466,6 +467,17 @@ class BridgeServer:
       for s in list(self.sessions):
         self.spawn(s.close_plain(1001, "allow changes switched"))
     return on
+
+  def close_revoked(self) -> None:
+    """Close sessions whose token was revoked meanwhile ("unpair all" on the comma): auth_failed, 4401."""
+    if not self.sessions:
+      return
+    ids = {t.get("id") for t in self.tokens.list()}
+    for s in list(self.sessions):
+      tid = s.token.get("id")
+      if tid not in ids and not (self.dev_token is not None and tid == "dev"):
+        log.info("tuxbridge: token %s was revoked, closing its session", tid)
+        self.spawn(s.close_with("auth_failed", "this car screen was unpaired on the comma"))
 
   # ---------------------------------------------------------- connections
 

@@ -68,7 +68,8 @@ ERRORS: dict[str, ErrorCode] = {e.code: e for e in (
   ErrorCode("unsupported_version", 4426, "`v` is not a protocol version this server speaks; `supported` lists them."),
   ErrorCode("unknown_type", None, "Unknown `t`. Before authentication the connection is closed (4400)."),
   ErrorCode("auth_required", 4401, "The first frame was not `hello` or `pair`."),
-  ErrorCode("auth_failed", 4401, "Unknown or revoked token."),
+  ErrorCode("auth_failed", 4401, ("Unknown or revoked token. Also sent to a connected session within about 1 s " +
+            "when its token is revoked (\"unpair all\" on the comma).")),
   ErrorCode("auth_timeout", 4408, "No valid `hello` within 3 s of the upgrade."),
   ErrorCode("auth_backoff", 4429, "Too many failed `hello`/`pair` attempts from this address; `retry_after_ms` says when to retry."),
   ErrorCode("pairing_invalid", 4401, "Pairing secret/code wrong, expired, already used, or no pairing is pending."),

@@ -151,7 +151,8 @@ all clients have to pair again.
 
 A valid token gets `welcome`; an unknown/revoked one gets `error auth_failed` (with `retry_after_ms`) and close
 4401. On `auth_failed` the app SHOULD stop reconnecting and offer to pair again ("unpair all" on the comma's car
-screen page revokes every token).
+screen page revokes every token). A connected session whose token is revoked gets the same `error auth_failed` and
+close 4401 within about 1 s (v1.1).
 
 **Backoff.** Each failed `hello`/`pair` from a source IP blocks that IP for 1 s, 2 s, 4 s, ... up to 60 s (forgotten
 after 10 min without failures). A connection from a blocked IP gets `error auth_backoff` with `retry_after_ms` right
@@ -717,7 +718,7 @@ The first observed state is not an event.
 | `unsupported_version` | 4426 | `v` is not a protocol version this server speaks; `supported` lists them. |
 | `unknown_type` | - (connection stays open) | Unknown `t`. Before authentication the connection is closed (4400). |
 | `auth_required` | 4401 | The first frame was not `hello` or `pair`. |
-| `auth_failed` | 4401 | Unknown or revoked token. |
+| `auth_failed` | 4401 | Unknown or revoked token. Also sent to a connected session within about 1 s when its token is revoked ("unpair all" on the comma). |
 | `auth_timeout` | 4408 | No valid `hello` within 3 s of the upgrade. |
 | `auth_backoff` | 4429 | Too many failed `hello`/`pair` attempts from this address; `retry_after_ms` says when to retry. |
 | `pairing_invalid` | 4401 | Pairing secret/code wrong, expired, already used, or no pairing is pending. |
