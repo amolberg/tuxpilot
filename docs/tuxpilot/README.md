@@ -37,7 +37,7 @@ are a joke on the surface only. Underneath, TuxPilot stays as close to stock ope
 - [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md): how to pull upstream, Lukas's MG4 branches and sunnypilot features
 - [SIGNALS.md](SIGNALS.md): MG4 CAN signal inventory and gap list *(M1)*
 - [DRIVE-CAPTURE.md](DRIVE-CAPTURE.md): what to note on a drive so signals can be decoded *(M1)*
-- [DRIVETEST.md](DRIVETEST.md): install, test and roll back the `tuxpilot-drivetest` candidate *(M14)*
+- [DRIVETEST.md](DRIVETEST.md): install, test and roll back the `tuxpilot` build *(M14)*
 - [SUNNYPILOT-MENU.md](SUNNYPILOT-MENU.md): sunnypilot features worth taking *(M3)*
 - [CAR-BRIDGE.md](CAR-BRIDGE.md): design for the head-unit app bridge *(M4)*
 - [BRANDING.md](BRANDING.md): where the TuxPilot name and mascot may appear *(M5)*
@@ -64,3 +64,11 @@ openpilot's code and TuxPilot's own code are under the MIT license (see [`/LICEN
 from sunnypilot (`tuxpilot/sunnypilot/**`, `tuxpilot/system/hardware/max_time_offroad.py`) stays under sunnypilot's
 custom licence ([`tuxpilot/sunnypilot/LICENSE.md`](../../tuxpilot/sunnypilot/LICENSE.md)).
 Like openpilot, it is alpha-quality driver-assistance software: the driver stays responsible at all times.
+
+## Branches
+
+- `tuxpilot`: the main branch, installed on the device (`installer.comma.ai/amolberg/tuxpilot`). Only receives
+  reviewed builds, by fast-forward from `tuxpilot-dev`, after the owner's OK.
+- `tuxpilot-dev`: all development lands here first. Same branch name in `amolberg/opendbc` and `amolberg/panda`.
+- `tuxpilot-drivetest`: the original drive-test snapshot. Replaced by `tuxpilot`.
+- `mg-4-custom`: the previous build, kept for rollback.

@@ -1,9 +1,9 @@
-# TuxPilot drive test (branch `tuxpilot-drivetest`)
+# TuxPilot drive test (branch `tuxpilot`)
 
 A candidate build to install on the comma four for one capture drive. It replaces `mg-4-custom` on the device
 **only while you test**. Rollback is at the end. `mg-4-custom` itself is not changed by this.
 
-**Install URL:** `installer.comma.ai/amolberg/tuxpilot-drivetest`
+**Install URL:** `installer.comma.ai/amolberg/tuxpilot`
 
 ## What's in this build (vs `mg-4-custom`)
 
