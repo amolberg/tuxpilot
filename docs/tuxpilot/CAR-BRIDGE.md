@@ -1,8 +1,10 @@
 # Car-screen bridge design (comma four ↔ MG head unit)
 
-Status: design (Phase 1, M4). **v1 (read-only) is implemented** (M10): see [M10-BRIDGE.md](M10-BRIDGE.md) and the
-normative contract [bridge/CONTRACT.md](bridge/CONTRACT.md), which supersedes the protocol sketch in section 4 where
-they differ. Settings writes (section 6) are v2.
+Status: design (Phase 1, M4). **v1.0 (read-only) is implemented** (M10), and **v1.1 adds the allowlisted settings
+writes of section 6** (off unless the owner switches on "allow changes" on the comma): see
+[M10-BRIDGE.md](M10-BRIDGE.md) and the normative contract [bridge/CONTRACT.md](bridge/CONTRACT.md), which supersedes
+the protocol sketch in section 4 and the rules in section 6 where they differ (they shipped as protocol v1.1, not
+v2).
 
 Goal: the MG Utility Android app (head unit, Android 9 / API 28, MediaTek MT2712, 1920x720 screen) gets a
 "Comma" plugin that **mirrors openpilot live** and, later, **edits allowlisted settings**. The same feed gives
@@ -12,8 +14,8 @@ Kernel Panic mode its context. The bridge never influences driving.
 
 1. **Observe, don't control.** The bridge has no path into openpilot's control loop: no cereal publishing, no
    joystick, no CAN. If it crashes or misbehaves, openpilot drives exactly the same.
-2. **Read-only first.** v1 has no write operations at all. Settings writes come in v2, allowlisted, and only
-   when it's safe to apply them (section 6).
+2. **Read-only first.** v1.0 had no write operations at all. Settings writes came in v1.1, allowlisted, off by
+   default, and only when it's safe to apply them (section 6, CONTRACT.md 5.4).
 3. **Stable contract, not raw cereal.** The app sees a small, versioned JSON schema we own, not capnp structs.
    Upstream cereal churn is absorbed in one mapping file on the device.
 4. **Cheap.** It must not cost the real-time processes anything measurable: low priority, conflated
@@ -113,7 +115,11 @@ Server → client:
 - Every connection must send `hello` with a valid token within 3 s, or it gets closed. Failed attempts are
   rate-limited (exponential backoff per source IP) and logged.
 
-## 6. Settings (v2): allowlist and safe-apply rules
+## 6. Settings (shipped as v1.1): allowlist and safe-apply rules
+
+Implemented in protocol v1.1; the normative rules and the final allowlist are in CONTRACT.md 5.3/5.4. Differences
+from this design: `ShowDebugInfo` is `offroad` (the UI only applies it after a restart), the allowlist also has the
+M7 keys and a read-only `Mads`, and the audit is a log line per write (no ring buffer the app can show yet).
 
 Read-back is always available for allowlisted keys (`params.get` / `params.list`). Writes follow these rules:
 

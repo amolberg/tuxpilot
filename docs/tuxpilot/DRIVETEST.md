@@ -115,8 +115,9 @@ Everything that only the car can prove is listed in
 
 Only if the MG Utility plugin build is ready. Parked: turn on comma tethering, then
 `echo -n 1 > /data/params/d/TuxBridgeEnabled` and pair with `python -m tuxpilot.bridge.pair` (from
-`/data/openpilot`). Full steps: [M10-BRIDGE.md](M10-BRIDGE.md). It is read-only and can't change anything in the
-car. Turn it off with `echo -n 0 > /data/params/d/TuxBridgeEnabled`.
+`/data/openpilot`). Full steps: [M10-BRIDGE.md](M10-BRIDGE.md). The bridge in this build (v1.0) is read-only and
+can't change anything in the car. (v1.1, not in this build, can change a few settings, but only after "allow
+changes" is switched on at the comma; it is off by default.) Turn it off with `echo -n 0 > /data/params/d/TuxBridgeEnabled`.
 
 ### 7. After the drives
 

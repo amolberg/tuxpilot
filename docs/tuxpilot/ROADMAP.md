@@ -39,7 +39,8 @@ proposal in [`proposals/`](proposals/) and an explicit go before any code is wri
 ## Phase 4: car-screen integration
 
 - **Comma bridge service** on the device: a versioned, authenticated, rate-limited JSON/WebSocket
-  contract. It starts read-only (live state), and later gets an allowlisted settings write path.
+  contract. It started read-only (live state, M10); v1.1 adds the allowlisted settings write path ("allow changes"
+  on the comma, off by default) and a car-screen pairing page in the comma's settings.
 - **MG Utility "Comma" plugin** (Android head unit, Kotlin/Compose, plugin system): mirrors openpilot
   live on the 1920x720 car screen and edits allowlisted settings.
 
@@ -49,7 +50,7 @@ proposal in [`proposals/`](proposals/) and an explicit go before any code is wri
 - **Talk-only**: it never controls driving and never changes settings that affect driving.
 - **Silent during alerts**: it must never talk over or mask an openpilot alert, and it yields to any
   active alert or warning state.
-- It gets its context from the bridge's read-only feed (see CAR-BRIDGE.md).
+- It gets its context from the bridge's `context` feed (see CAR-BRIDGE.md). It never uses the settings writes.
 
 ## Principles
 

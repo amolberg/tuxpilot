@@ -39,6 +39,27 @@ does this): `--host 0.0.0.0`. The QR payload then says `<this PC's LAN IP>`; put
 For `no_data` and staleness use `--interactive` and `pause`. For "bridge offline", stop the mock: the app must
 then treat `context` as quiet.
 
+## Settings writes (v1.1)
+
+By default the mock behaves like a comma with "allow changes" **off**: `welcome.features` has no `params.write`,
+`params.set` answers `not_supported`, and every `params.list` entry has `writable: false` with a `reason`.
+
+| Option | Effect |
+|---|---|
+| `--allow-writes` | "allow changes" on: `params.write` in `features`, `params.set` works with every rule of CONTRACT.md 5.4 (allowlist, locks, type/range, onroad, 1 write/s, read-back) |
+| `--params '{"QuietMode": true}'` | Initial values (on top of the built-in defaults) |
+| `--reset-params` | Forget the values the app wrote |
+| `writes on` / `writes off` (with `--interactive`) | Switch "allow changes" while running: connected apps are closed with 1001 and reconnect with the new `features` |
+
+Values the app writes are kept in `<state-dir>/params.json` across mock restarts and win over `--params`. The
+onroad rule uses the scenario's `deviceState`: `offroad` keys can only be written while the scenario is offroad
+(`--scenario offroad`, or `offroad` in `--interactive`), and `pause` makes the onroad state unknown, which counts
+as onroad. To try a locked key: `--params '{"AlwaysOnDMLock": true}'`.
+
+```bash
+.venv/bin/python -m tuxpilot.bridge.mock --scenario offroad --allow-writes --interactive
+```
+
 ## Insecure dev options (mock only)
 
 Refused on a comma device, and printed with a warning:
@@ -83,7 +104,7 @@ asyncio.run(main(sys.argv[1]))
 ## State and files
 
 `--state-dir` (default `~/.cache/tuxpilot/bridge-mock`) holds the mock's certificate and key, the paired tokens
-(`TuxBridgeTokens.json`, hashes only) and the pending pairing. The certificate stays the same across mock restarts,
+(`TuxBridgeTokens.json`, hashes only), the pending pairing and the settings the app wrote (`params.json`). The certificate stays the same across mock restarts,
 so a paired app keeps working. `pair --list`, `pair --unpair-all` and `pair --cancel` work on it like on the device.
 
 ## Validating your frames

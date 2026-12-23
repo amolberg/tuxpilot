@@ -1,7 +1,8 @@
 """Persistent storage for the bridge's own keys only: `TuxBridgeTokens` and `TuxBridgePairing`.
 
-This is the only place the bridge writes anything. ParamsStore refuses every other key at runtime, and
-tests/test_safety.py checks statically that no other bridge module calls a Params writer.
+Together with settings.py (the v1.1 settings allowlist) this is the only place the bridge writes Params. ParamsStore
+refuses every other key at runtime, and tests/test_safety.py checks statically that no other bridge module calls a
+Params writer.
 """
 from __future__ import annotations
 

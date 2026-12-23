@@ -48,10 +48,22 @@ def test_every_contract_example_is_a_valid_frame():
 
 
 def test_welcome_example_matches_code():
-  w = next(e for e in _contract_examples() if e["t"] == "welcome")
-  assert w["limits"] == P.LIMITS
-  assert w["topics"] == {n: {"default_hz": t.default_hz, "max_hz": t.max_hz} for n, t in TOPICS.items()}
-  assert w["features"] == list(P.FEATURES)
+  welcomes = [e for e in _contract_examples() if e["t"] == "welcome"]
+  assert [w["features"] for w in welcomes] == [list(P.FEATURES), list(P.FEATURES) + [P.FEATURE_WRITE]]
+  for w in welcomes:
+    assert w["limits"] == P.LIMITS and w["server_version"] == P.SERVER_VERSION
+    assert w["topics"] == {n: {"default_hz": t.default_hz, "max_hz": t.max_hz} for n, t in TOPICS.items()}
+
+
+def test_contract_v1_1_examples():
+  ex = _contract_examples()
+  sets = [e for e in ex if e["t"] == "params.set"]
+  assert sets and all(e["key"] in P.PARAMS_ALLOWLIST for e in sets)
+  assert any(e["t"] == "result" and set(e["data"]) == {"key", "value"} for e in ex)
+  lists = [e for e in ex if e["t"] == "result" and "params" in e["data"]]
+  assert any("reason" in p and "unit" in p for e in lists for p in e["data"]["params"])
+  codes = {e["code"] for e in ex if e["t"] == "error"}
+  assert {"not_supported", "not_writable_onroad", "write_rate_limited"} <= codes
 
 
 def test_contract_states_the_limits():
@@ -62,3 +74,7 @@ def test_contract_states_the_limits():
     assert needle in text, needle
   for key in P.PARAMS_ALLOWLIST:
     assert f"`{key}`" in text
+  for code in P.ERRORS:
+    assert f"`{code}`" in text
+  for reason in P.REASONS:
+    assert f"`{reason}`" in text
