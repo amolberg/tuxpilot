@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """tuxbridged: the on-device bridge process (started by manager when the param TuxBridgeEnabled is on).
 
-Read-only by construction: it subscribes to cereal services with conflated SubMasters, serves them as
-`tuxpilot.bridge.v1` over TLS WebSocket on the Wi-Fi/hotspot address only, and writes no Params except its own
-TuxBridgeTokens / TuxBridgePairing (store.py). No PubMaster, no CAN, no panda.
+Observe-only towards the car: it subscribes to cereal services with conflated SubMasters and serves them as
+`tuxpilot.bridge.v1` over TLS WebSocket on the Wi-Fi/hotspot address only. No PubMaster, no CAN, no panda. It writes
+Params only through store.py (its own TuxBridgeTokens / TuxBridgePairing) and, while the owner has switched on
+"allow changes" (TuxBridgeWrites), through settings.py (the allowlisted settings, protocol v1.1).
 
 Enable on the device (SSH):  echo -n 1 > /data/params/d/TuxBridgeEnabled   (manager starts it within a second)
 Pair a head unit:            python -m tuxpilot.bridge.pair
@@ -66,6 +67,7 @@ async def run(params, stop: asyncio.Event, on_device: bool) -> None:
   from tuxpilot.bridge.hub import Hub
   from tuxpilot.bridge.netif import BindRefused, resolve_bind_address
   from tuxpilot.bridge.server import BridgeServer
+  from tuxpilot.bridge.settings import SettingsWriter
   from tuxpilot.bridge.source import DeviceSM
   from tuxpilot.bridge.store import ParamsStore
   from tuxpilot.bridge.tls import ensure_cert, fingerprints, server_context
@@ -75,7 +77,7 @@ async def run(params, stop: asyncio.Event, on_device: bool) -> None:
   sm = DeviceSM()
   hub = Hub(sm, device_info(params))
   srv = BridgeServer(hub, ParamsStore(params), server_context(cert, key), read_param=params.get,
-                     on_wanted=lambda wanted: sm.want_gps("gps" in wanted))
+                     on_wanted=lambda wanted: sm.want_gps("gps" in wanted), settings=SettingsWriter(params))
   hub_task = asyncio.ensure_future(srv.hub_loop(stop))
   bound: str | None = None
   try:

@@ -16,6 +16,7 @@ from collections.abc import Callable
 from tuxpilot.bridge import protocol as P
 from tuxpilot.bridge.auth import AuthLimiter, Pairing, TokenStore, clean_label
 from tuxpilot.bridge.hub import Hub
+from tuxpilot.bridge.settings import SettingsError, SettingsWriter, coerce
 from tuxpilot.bridge.topics import TOPICS
 from tuxpilot.bridge.ws import ConnectionClosed, HandshakeError, WebSocket, server_handshake
 
@@ -95,6 +96,7 @@ class Session:
     self.last_ping = now
     self.closing = False
     self.frames_sent = 0
+    self.write_feature = server.writes_on  # `params.write` was in this session's welcome
 
   # ---------------------------------------------------------- outgoing
 
@@ -189,7 +191,7 @@ class Session:
       try:
         msg = parse_message(text)
         msg_id = msg.get("id")
-        reply = self.handle(msg)
+        reply = await self.params_set(msg) if msg["t"] == "params.set" else self.handle(msg)
       except RequestError as e:
         self.send(error_frame(e.code, e.msg, msg_id, **e.extra))
         if P.ERRORS[e.code].close:
@@ -222,12 +224,42 @@ class Session:
         raise RequestError("not_allowed", "not on the allowlist", keys=bad)
       return [{"t": "result", "v": V, **idf, "ok": True, "data": {k: self.server.read_param(k) for k in keys}}]
     if t == "params.list":
-      return [{"t": "result", "v": V, **idf, "ok": True, "data": {"params": self.server.params_list()}}]
-    if t == "params.set":
-      raise RequestError("not_supported", "settings are read-only in protocol v1 (no params.write feature)")
+      return [{"t": "result", "v": V, **idf, "ok": True,
+               "data": {"params": self.server.params_list(self.write_feature)}}]
+    if t == "params.set":  # handled by params_set(); never reached from receiver()
+      raise RequestError("not_supported", "no params.write feature")
     if t in ("hello", "pair"):
       raise RequestError("bad_request", "already authenticated")
     raise RequestError("unknown_type", f"unknown message type {t!r}")
+
+  async def params_set(self, msg: dict) -> list[dict]:
+    """v1.1 settings write: feature gate, then every rule in settings.py, the per-client rate limit, the write (in a
+    thread: Params writes block on disk) and the read-back."""
+    srv, msg_id = self.server, msg.get("id")
+    idf = {"id": msg_id} if msg_id is not None else {}
+    if srv.settings is None or not self.write_feature or not srv.writes_on:
+      raise RequestError("not_supported", "settings changes are off (no params.write feature on this connection)")
+    if not isinstance(msg.get("key"), str) or "value" not in msg:
+      raise RequestError("bad_request", "params.set needs `key` (string) and `value`")
+    key, value = msg["key"], msg["value"]
+    try:
+      srv.settings.check(key, value, srv.onroad_now())
+    except SettingsError as e:
+      raise RequestError(e.code, e.msg, **e.extra) from None
+    token_id = str(self.token.get("id", ""))
+    wait = srv.write_wait(token_id)
+    if wait > 0:
+      raise RequestError("write_rate_limited", f"at most one change per {P.WRITE_INTERVAL_S:g} s",
+                         retry_after_ms=max(1, math.ceil(wait * 1000)))
+    srv.last_write[token_id] = self.clock()
+    who = f"{self.token.get('label', '')!r} ({token_id})"
+    async with srv.write_lock:
+      try:
+        new = await asyncio.get_running_loop().run_in_executor(None, srv.settings.write, key, value,
+                                                                srv.onroad_now(), who)
+      except SettingsError as e:
+        raise RequestError(e.code, e.msg, **e.extra) from None
+    return [{"t": "result", "v": V, **idf, "ok": True, "data": {"key": key, "value": new}}]
 
   def _sub(self, msg: dict, idf: dict) -> list[dict]:
     topics = msg.get("topics")
@@ -276,11 +308,19 @@ class Session:
     self.wake.set()
     await self.ws.close(P.ERRORS[code].close or 1000, code)
 
+  async def close_plain(self, code: int, reason: str) -> None:
+    """Close without an error frame (1001: reconnect, e.g. after "allow changes" was switched)."""
+    if self.closing:
+      return
+    self.closing = True
+    self.wake.set()
+    await self.ws.close(code, reason)
+
 
 class BridgeServer:
   def __init__(self, hub: Hub, store, ssl_context=None, read_param: Callable | None = None,
                clock=time.monotonic, mock: bool = False, dev_token: str | None = None,
-               on_wanted: Callable[[set[str]], None] | None = None):
+               on_wanted: Callable[[set[str]], None] | None = None, settings: SettingsWriter | None = None):
     self.hub = hub
     self.tokens = TokenStore(store)
     self.pairing = Pairing(store)
@@ -291,6 +331,11 @@ class BridgeServer:
     self.mock = mock
     self.dev_token = dev_token  # mock only: an extra accepted token (insecure, refused on device by mock.py)
     self.on_wanted = on_wanted
+    self.settings = settings            # None: no write support at all (behaves like a v1.0 server)
+    self.writes_on = settings.enabled() if settings is not None else False
+    self._writes_polled = clock()
+    self.last_write: dict[str, float] = {}  # token id -> clock() of its last params.set write
+    self.write_lock = asyncio.Lock()
     self.sessions: list[Session] = []
     self.pending = 0
     self.pending_ws: set[WebSocket] = set()
@@ -350,6 +395,8 @@ class BridgeServer:
     self.hub.sm.update(0)
     quiet_changed = self.hub.update(self.wanted)
     now = self.clock()
+    if now - self._writes_polled >= P.WRITES_POLL_S:
+      self.poll_writes()
     for s in list(self.sessions):
       s.schedule(now, quiet_changed)
 
@@ -362,41 +409,71 @@ class BridgeServer:
       if self.on_wanted is not None:
         self.on_wanted(wanted)
 
-  # ---------------------------------------------------------- params (read-only)
+  # ---------------------------------------------------------- params
 
   def read_param(self, key: str):
-    spec = P.PARAMS_ALLOWLIST[key]
     try:
       val = self._read_param(key)
     except Exception:
       log.exception("tuxbridge: reading %s failed", key)
       return None
-    if val is None:
-      return None
-    try:
-      if spec.type == "bool":
-        return val if isinstance(val, bool) else str(val).strip() in ("1", "true", "True")
-      return int(val)
-    except (TypeError, ValueError):
-      return None
+    return coerce(P.PARAMS_ALLOWLIST[key], val)
 
-  def params_list(self) -> list[dict]:
+  def onroad_now(self) -> bool | None:
+    """deviceState.started if deviceState is fresh, else None (unknown; counts as onroad for writes)."""
+    sm = self.hub.sm
+    if not sm.seen.get("deviceState") or self.clock() - sm.recv_time["deviceState"] > P.DEVICE_FRESH_S:
+      return None
+    return bool(sm["deviceState"].started)
+
+  def params_list(self, write_feature: bool = False) -> list[dict]:
+    """The allowlist with values; `writable` = this connection could write it right now, else `reason`."""
+    onroad = self.onroad_now()
+    enabled = write_feature and self.settings is not None and self.settings.enabled()
     out = []
     for key, spec in P.PARAMS_ALLOWLIST.items():
+      if self.settings is not None:
+        writable, reason = self.settings.status(key, onroad, enabled)
+      else:
+        writable, reason = False, "locked" if spec.read_only else "writes_disabled"
       entry = {"key": key, "type": spec.type, "when": spec.when, "label": spec.label,
-               "value": self.read_param(key), "writable": False}
+               "value": self.read_param(key), "writable": writable}
+      if reason is not None:
+        entry["reason"] = reason
       if spec.minimum is not None:
         entry["min"], entry["max"] = spec.minimum, spec.maximum
+      if spec.unit is not None:
+        entry["unit"] = spec.unit
       out.append(entry)
     return out
 
+  def write_wait(self, token_id: str) -> float:
+    """Seconds until this client (token) may write again; 0 = now."""
+    last = self.last_write.get(token_id)
+    return 0.0 if last is None else max(0.0, P.WRITE_INTERVAL_S - (self.clock() - last))
+
+  def poll_writes(self) -> bool:
+    """Re-read TuxBridgeWrites. On a change every session is closed with 1001, so the clients reconnect and get the
+    new `features`. Returns the current value."""
+    self._writes_polled = self.clock()
+    if self.settings is None:
+      return False
+    on = self.settings.enabled()
+    if on != self.writes_on:
+      self.writes_on = on
+      log.info("tuxbridge: settings changes %s on the comma, closing %d session(s)", "allowed" if on else "disallowed",
+               len(self.sessions))
+      for s in list(self.sessions):
+        self.spawn(s.close_plain(1001, "allow changes switched"))
+    return on
+
   # ---------------------------------------------------------- connections
 
-  def welcome(self, token: dict) -> dict:
+  def welcome(self, token: dict, write_feature: bool = False) -> dict:
     ctx = self.hub.context
     return {
       "t": "welcome", "v": V, "server": P.SERVER_NAME, "server_version": P.SERVER_VERSION, "protocol": P.PROTOCOL,
-      "features": list(P.FEATURES),
+      "features": list(P.FEATURES) + ([P.FEATURE_WRITE] if write_feature else []),
       "device": {"onroad": ctx.onroad, "op_version": str(self.hub.device_info.get("op_version", "")),
                  "branch": str(self.hub.device_info.get("branch", "")), "mock": self.mock},
       "limits": dict(P.LIMITS),
@@ -508,10 +585,11 @@ class BridgeServer:
       await self._fail(ws, "too_many_clients", f"at most {P.MAX_CLIENTS} clients")
       return
 
+    self.poll_writes()  # fresh value for this welcome (closes the other sessions if it just changed)
     session = Session(self, ws, ip, token)
     self.sessions.append(session)
     try:
-      session.send(self.welcome(token))
+      session.send(self.welcome(token, session.write_feature))
       await writer.drain()
       tasks = [asyncio.ensure_future(session.receiver()), asyncio.ensure_future(session.sender())]
       done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)

@@ -34,6 +34,7 @@ def test_param_keys():
   assert keys["TuxBridgeInterface"] == ("PERSISTENT", "STRING", "wlan0")
   assert keys["TuxBridgeTokens"] == ("PERSISTENT | DONT_LOG", "JSON", None)
   assert keys["TuxBridgePairing"] == ("CLEAR_ON_MANAGER_START | DONT_LOG", "JSON", None)
+  assert keys["TuxBridgeWrites"] == ("PERSISTENT", "BOOL", "0")  # v1.1 "allow changes", off by default
 
 
 def test_bridged_exits_when_disabled(monkeypatch):

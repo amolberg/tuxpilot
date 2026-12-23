@@ -152,14 +152,20 @@ class RawClient:
 class Bridge:
   """In-process BridgeServer on 127.0.0.1:<free port> with a FeedSM, optionally stepped by a synthetic world."""
 
-  def __init__(self, scenario: str | None = "drive", ssl_ctx=None, dev_token: str | None = None, speed: float = 1.0):
+  def __init__(self, scenario: str | None = "drive", ssl_ctx=None, dev_token: str | None = None, speed: float = 1.0,
+               params=None):
+    """params: a FakeParams-like object -> the server gets a SettingsWriter on it (v1.1 writes, gated by its
+    TuxBridgeWrites); None -> no write support at all and the fixed PARAM_VALUES (v1.0 behaviour)."""
     import time
+    from tuxpilot.bridge.settings import SettingsWriter
     from tuxpilot.bridge.synthetic import World
     self.sm = FeedSM()
     self.hub = Hub(self.sm, {"op_version": "test", "branch": "test"})
     self.store = MemoryStore()
-    self.server = BridgeServer(self.hub, self.store, ssl_ctx, read_param=PARAM_VALUES.get, mock=True,
-                               dev_token=dev_token)
+    self.params = params
+    self.server = BridgeServer(self.hub, self.store, ssl_ctx, read_param=params.get if params else PARAM_VALUES.get,
+                               mock=True, dev_token=dev_token,
+                               settings=SettingsWriter(params) if params is not None else None)
     self.world = World(scenario) if scenario else None
     self.t0 = time.monotonic()
     self.speed = speed

@@ -53,14 +53,29 @@ def build_parser() -> argparse.ArgumentParser:
   p.add_argument("--pairing-ttl", type=float, default=600.0, help="validity of the pairing printed at start (s)")
   p.add_argument("--insecure-no-tls", action="store_true", help="INSECURE: plain ws:// instead of wss://")
   p.add_argument("--dev-token", default=None, help="INSECURE: also accept this fixed token without pairing")
-  p.add_argument("--params", default=None, help="JSON object of allowlisted param values to serve (params.get/list)")
+  p.add_argument("--params", default=None,
+                 help="JSON object of initial allowlisted param values (values the app wrote, kept in the state dir, win)")
+  p.add_argument("--allow-writes", action="store_true",
+                 help="switch on \"allow changes\": params.set works (v1.1); values are kept in <state-dir>/params.json")
+  p.add_argument("--reset-params", action="store_true", help="forget the values the app wrote (delete params.json)")
   p.add_argument("--quiet-log", action="store_true", help="only warnings on stderr")
   p.add_argument("--port-file", default=None, help="write the bound port here once listening (for scripts/tests)")
   return p
 
 
 DEFAULT_PARAMS = {"LongitudinalPersonality": 1, "IsMetric": True, "ShowDebugInfo": False, "IsLdwEnabled": True,
-                  "AlwaysOnDM": False, "OpenpilotEnabledToggle": True, "RecordFront": False, "QuietMode": False}
+                  "AlwaysOnDM": False, "OpenpilotEnabledToggle": True, "RecordFront": False, "QuietMode": False,
+                  "GreenLightAlert": False, "LeadDepartAlert": False, "BlinkerPauseLateralControl": 0,
+                  "BlinkerMinLateralControlSpeed": 20, "BlinkerLateralReengageDelay": 0,
+                  "RoadEdgeLaneChangeEnabled": False, "MaxTimeOffroad": 1800, "Mads": False}
+
+
+def writes_command(line: str) -> bool | None:
+  """`writes on` / `writes off` (interactive): the "allow changes" switch. None if the line is something else."""
+  parts = line.split()
+  if len(parts) == 2 and parts[0] == "writes" and parts[1] in ("on", "off"):
+    return parts[1] == "on"
+  return None
 
 
 def _stdin_commands(loop: asyncio.AbstractEventLoop, queue: asyncio.Queue) -> None:
@@ -74,7 +89,9 @@ async def run(args, stop: asyncio.Event, ready: Callable | None = None) -> None:
   from tuxpilot.bridge.auth import Pairing
   from tuxpilot.bridge.hub import Hub
   from tuxpilot.bridge.pair import pairing_payload
+  from tuxpilot.bridge.protocol import WRITES_KEY
   from tuxpilot.bridge.server import BridgeServer
+  from tuxpilot.bridge.settings import JsonParams, SettingsWriter
   from tuxpilot.bridge.source import FeedSM
   from tuxpilot.bridge.store import JsonFileStore
   from tuxpilot.bridge.tls import ensure_cert, fingerprints, server_context, short_fingerprint
@@ -84,11 +101,18 @@ async def run(args, stop: asyncio.Event, ready: Callable | None = None) -> None:
   cert, key = ensure_cert(args.state_dir)
   fp = fingerprints(cert)
   ssl_ctx = None if args.insecure_no_tls else server_context(cert, key)
-  params = dict(DEFAULT_PARAMS, **(json.loads(args.params) if args.params else {}))
+  params = JsonParams(args.state_dir, dict(DEFAULT_PARAMS, **(json.loads(args.params) if args.params else {})))
+  if args.reset_params:
+    try:
+      os.unlink(params.path)
+    except FileNotFoundError:
+      pass
+  params.defaults[WRITES_KEY] = bool(args.allow_writes)  # in memory only, never in params.json
 
   sm = FeedSM()
   hub = Hub(sm, {"op_version": "mock", "branch": "mock"})
-  srv = BridgeServer(hub, store, ssl_ctx, read_param=params.get, mock=True, dev_token=args.dev_token)
+  srv = BridgeServer(hub, store, ssl_ctx, read_param=params.get, mock=True, dev_token=args.dev_token,
+                     settings=SettingsWriter(params))
   port = await srv.start(args.host, args.port)
   if args.port_file:
     with open(args.port_file + ".tmp", "w") as f:  # noqa: ASYNC230  (once, at startup)
@@ -105,6 +129,8 @@ async def run(args, stop: asyncio.Event, ready: Callable | None = None) -> None:
   say(f"  pairing code: {code}    new pairing: python -m tuxpilot.bridge.pair --state-dir {args.state_dir}")
   if args.dev_token:
     say(f"  INSECURE dev token accepted: {args.dev_token}")
+  say(f"  settings changes (params.set): {'ALLOWED' if args.allow_writes else 'off (--allow-writes)'}; " +
+      f"values in {params.path}")
 
   tasks = []
   if args.route:
@@ -132,11 +158,16 @@ async def run(args, stop: asyncio.Event, ready: Callable | None = None) -> None:
       from tuxpilot.bridge.synthetic import COMMANDS
       queue: asyncio.Queue = asyncio.Queue()
       threading.Thread(target=_stdin_commands, args=(asyncio.get_running_loop(), queue), daemon=True).start()
-      say(COMMANDS)
+      say(COMMANDS + "\n  writes on|off            the \"allow changes\" switch (connected apps reconnect)")
 
       async def commands():
         while not stop.is_set():
           line = await queue.get()
+          on = writes_command(line)
+          if on is not None:
+            params.defaults[WRITES_KEY] = on
+            say(f"settings changes {'allowed' if on else 'off'}")
+            continue
           say(world.command(line))
       tasks.append(asyncio.ensure_future(commands()))
 

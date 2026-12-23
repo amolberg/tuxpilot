@@ -220,7 +220,15 @@
               "AlwaysOnDM",
               "OpenpilotEnabledToggle",
               "RecordFront",
-              "QuietMode"
+              "QuietMode",
+              "GreenLightAlert",
+              "LeadDepartAlert",
+              "BlinkerPauseLateralControl",
+              "BlinkerMinLateralControlSpeed",
+              "BlinkerLateralReengageDelay",
+              "RoadEdgeLaneChangeEnabled",
+              "MaxTimeOffroad",
+              "Mads"
             ]
           }
         },
@@ -266,7 +274,7 @@
       "additionalProperties": false
     },
     "client.params.set": {
-      "description": "v2 only. A v1 server always answers error `not_supported`.",
+      "description": "v1.1: write one allowlisted param (only if `welcome.features` has `params.write`). Answered with `result` {key, value read back} or an error. A v1.0 server always answers `not_supported`.",
       "type": "object",
       "properties": {
         "t": {
@@ -276,9 +284,31 @@
           "const": 1
         },
         "key": {
-          "type": "string"
+          "enum": [
+            "LongitudinalPersonality",
+            "IsMetric",
+            "ShowDebugInfo",
+            "IsLdwEnabled",
+            "AlwaysOnDM",
+            "OpenpilotEnabledToggle",
+            "RecordFront",
+            "QuietMode",
+            "GreenLightAlert",
+            "LeadDepartAlert",
+            "BlinkerPauseLateralControl",
+            "BlinkerMinLateralControlSpeed",
+            "BlinkerLateralReengageDelay",
+            "RoadEdgeLaneChangeEnabled",
+            "MaxTimeOffroad",
+            "Mads"
+          ]
         },
-        "value": {},
+        "value": {
+          "type": [
+            "boolean",
+            "integer"
+          ]
+        },
         "id": {
           "type": [
             "integer",
@@ -1075,7 +1105,7 @@
       ]
     },
     "server.result": {
-      "description": "Successful reply to params.get ({key: value}) or params.list ({params: [...]}).",
+      "description": "Successful reply to params.get ({key: value}), params.list ({params: [...]}) or params.set ({key, value}).",
       "type": "object",
       "properties": {
         "t": {
@@ -1108,7 +1138,15 @@
                   "AlwaysOnDM",
                   "OpenpilotEnabledToggle",
                   "RecordFront",
-                  "QuietMode"
+                  "QuietMode",
+                  "GreenLightAlert",
+                  "LeadDepartAlert",
+                  "BlinkerPauseLateralControl",
+                  "BlinkerMinLateralControlSpeed",
+                  "BlinkerLateralReengageDelay",
+                  "RoadEdgeLaneChangeEnabled",
+                  "MaxTimeOffroad",
+                  "Mads"
                 ]
               },
               "additionalProperties": {
@@ -1136,7 +1174,15 @@
                           "AlwaysOnDM",
                           "OpenpilotEnabledToggle",
                           "RecordFront",
-                          "QuietMode"
+                          "QuietMode",
+                          "GreenLightAlert",
+                          "LeadDepartAlert",
+                          "BlinkerPauseLateralControl",
+                          "BlinkerMinLateralControlSpeed",
+                          "BlinkerLateralReengageDelay",
+                          "RoadEdgeLaneChangeEnabled",
+                          "MaxTimeOffroad",
+                          "Mads"
                         ]
                       },
                       "type": {
@@ -1162,13 +1208,30 @@
                         ]
                       },
                       "writable": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Can be written right now (v1.0: always false)"
+                      },
+                      "reason": {
+                        "enum": [
+                          "writes_disabled",
+                          "onroad",
+                          "locked"
+                        ],
+                        "description": "v1.1, only when writable is false: why"
                       },
                       "min": {
                         "type": "integer"
                       },
                       "max": {
                         "type": "integer"
+                      },
+                      "unit": {
+                        "enum": [
+                          "min",
+                          "s",
+                          "speed"
+                        ],
+                        "description": "v1.1: min, s, or speed (km/h when IsMetric, else mph)"
                       }
                     },
                     "required": [
@@ -1185,6 +1248,43 @@
               },
               "required": [
                 "params"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "enum": [
+                    "LongitudinalPersonality",
+                    "IsMetric",
+                    "ShowDebugInfo",
+                    "IsLdwEnabled",
+                    "AlwaysOnDM",
+                    "OpenpilotEnabledToggle",
+                    "RecordFront",
+                    "QuietMode",
+                    "GreenLightAlert",
+                    "LeadDepartAlert",
+                    "BlinkerPauseLateralControl",
+                    "BlinkerMinLateralControlSpeed",
+                    "BlinkerLateralReengageDelay",
+                    "RoadEdgeLaneChangeEnabled",
+                    "MaxTimeOffroad",
+                    "Mads"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "boolean",
+                    "integer"
+                  ],
+                  "description": "Read back from Params after the write"
+                }
+              },
+              "required": [
+                "key",
+                "value"
               ],
               "additionalProperties": false
             }
@@ -1233,6 +1333,11 @@
             "rate_limited",
             "not_allowed",
             "not_supported",
+            "not_writable_onroad",
+            "locked",
+            "invalid_value",
+            "write_failed",
+            "write_rate_limited",
             "timeout",
             "internal_error"
           ]

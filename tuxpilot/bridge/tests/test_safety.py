@@ -1,4 +1,5 @@
-"""The bridge can only observe: no publishing, no CAN, no Params writes except its own keys, never 0.0.0.0."""
+"""The bridge only observes the car: no publishing, no CAN, never 0.0.0.0. Params are written only by store.py (its
+own keys) and settings.py (the allowlisted settings, v1.1, behind TuxBridgeWrites)."""
 import ast
 import glob
 import os
@@ -45,15 +46,50 @@ def test_no_publishing_or_can_in_bridge_code():
     assert not names & FORBIDDEN_NAMES, f"{os.path.basename(path)} uses {names & FORBIDDEN_NAMES}"
 
 
-def test_params_writes_only_in_store():
-  hits = set()
-  for path in SOURCES:
-    for n in ast.walk(_ast(path)):
-      if isinstance(n, ast.Attribute) and n.attr in PARAM_WRITERS:
-        target = n.value.attr if isinstance(n.value, ast.Attribute) else getattr(n.value, "id", "")
+def _param_writer_calls(path):
+  """(enclosing function name, writer name) of every `<...params...>.put/put_bool/remove/...` in a module."""
+  out = []
+
+  def visit(node, func):
+    for child in ast.iter_child_nodes(node):
+      f = child.name if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) else func
+      if isinstance(child, ast.Attribute) and child.attr in PARAM_WRITERS:
+        target = child.value.attr if isinstance(child.value, ast.Attribute) else getattr(child.value, "id", "")
         if "params" in target.lower():
-          hits.add(os.path.basename(path))
-  assert hits == {"store.py"}, hits
+          out.append((func, child.attr))
+      visit(child, f)
+  visit(_ast(path), None)
+  return out
+
+
+def test_params_writes_only_in_store_and_settings():
+  hits = {os.path.basename(p) for p in SOURCES if _param_writer_calls(p)}
+  assert hits == {"store.py", "settings.py"}, hits
+
+
+def test_settings_writes_only_in_one_function():
+  """settings.py: the Params writers are called only from SettingsWriter.write, which runs check() first."""
+  calls = _param_writer_calls(os.path.join(BRIDGE_DIR, "settings.py"))
+  assert calls and {f for f, _ in calls} == {"write"}, calls
+  src = _code(os.path.join(BRIDGE_DIR, "settings.py"))
+  body = src[src.index("  def write(self, key"):]
+  assert body.index("self.check(key, value, onroad)") < body.index("self.params.put")
+
+
+def test_settings_writer_refuses_everything_off_the_allowlist():
+  from tuxpilot.bridge.protocol import PARAMS_ALLOWLIST, WRITES_KEY
+  from tuxpilot.bridge.settings import SettingsError, SettingsWriter
+  from tuxpilot.tests.fake_params import FakeParams, load_param_keys
+  p = FakeParams({WRITES_KEY: True})
+  w = SettingsWriter(p)
+  for key in load_param_keys():
+    if key in PARAMS_ALLOWLIST:
+      continue
+    for value in (True, False, 0, 1, "x"):
+      with pytest.raises(SettingsError) as e:
+        w.write(key, value, onroad=False)
+      assert e.value.code == "not_allowed", key
+  assert p.store == {WRITES_KEY: "1"}
 
 
 def test_import_graph_has_no_can_or_control_modules():
@@ -63,6 +99,7 @@ def test_import_graph_has_no_can_or_control_modules():
     "from tuxpilot.tests import stubs; stubs.install()\n" +
     "import tuxpilot.bridge.bridged, tuxpilot.bridge.server, tuxpilot.bridge.hub, tuxpilot.bridge.source\n" +
     "import tuxpilot.bridge.mock, tuxpilot.bridge.replay, tuxpilot.bridge.synthetic, tuxpilot.bridge.pair\n" +
+    "import tuxpilot.bridge.settings\n" +
     "import openpilot.cereal.messaging\n" +
     "bad = [m for m in sys.modules if m == 'panda' or m.startswith(('panda.', 'opendbc.car', 'openpilot.selfdrive.car'," +
     " 'openpilot.selfdrive.pandad', 'openpilot.selfdrive.controls', 'openpilot.selfdrive.selfdrived'))]\n" +

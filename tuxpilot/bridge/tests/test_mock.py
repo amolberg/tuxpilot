@@ -193,3 +193,63 @@ def test_scenario_commands_reach_every_quiet_reason():
     s = FeedSM(clock=lambda: clock[0])
     for i in range(int(w.cycle * 4)):
       w.step(s, i * 0.25, clock[0] + i * 0.25)
+
+
+def _mock_session(tmp_path, *extra):
+  """A coroutine function that starts the mock in-process (plain ws, dev token `dt`): (stop event, task, port)."""
+  async def start():
+    stop = asyncio.Event()
+    ready = asyncio.get_running_loop().create_future()
+    args = _args("--insecure-no-tls", "--dev-token", "dt", "--state-dir", str(tmp_path), *extra)
+    task = asyncio.ensure_future(mock.run(args, stop, lambda port, *rest: ready.set_result(port)))
+    port = await asyncio.wait_for(ready, 10)
+    return stop, task, port
+  return start
+
+
+async def _set(c, key, value):
+  await c.send({"t": "params.set", "v": 1, "id": 1, "key": key, "value": value})
+  while True:
+    f = await c.recv(3)
+    if f["t"] in ("result", "error"):
+      return f
+
+
+def test_mock_allow_writes_keeps_values_in_state_dir(tmp_path):
+  async def main():
+    start = _mock_session(tmp_path, "--scenario", "offroad", "--allow-writes")
+    stop, task, port = await start()
+    c = await RawClient().connect(port)
+    assert "params.write" in (await c.hello("dt"))["features"]
+    await asyncio.sleep(0.3)                                # first deviceState (offroad) must have arrived
+    r = await _set(c, "MaxTimeOffroad", 90)
+    assert r["t"] == "result" and r["data"] == {"key": "MaxTimeOffroad", "value": 90}
+    await c.close()
+    stop.set()
+    await task
+    assert json.loads((tmp_path / "params.json").read_text()) == {"MaxTimeOffroad": 90}
+
+    stop, task, port = await _mock_session(tmp_path, "--scenario", "drive")()   # restart, writes off
+    c = await RawClient().connect(port)
+    assert "params.write" not in (await c.hello("dt"))["features"]
+    await c.send({"t": "params.get", "v": 1, "keys": ["MaxTimeOffroad", "QuietMode"]})
+    assert (await c.recv_type("result"))["data"] == {"MaxTimeOffroad": 90, "QuietMode": False}
+    assert (await _set(c, "QuietMode", True))["code"] == "not_supported"
+    await c.close()
+    stop.set()
+    await task
+
+    stop, task, port = await _mock_session(tmp_path, "--reset-params")()
+    c = await RawClient().connect(port)
+    await c.hello("dt")
+    await c.send({"t": "params.get", "v": 1, "keys": ["MaxTimeOffroad"]})
+    assert (await c.recv_type("result"))["data"] == {"MaxTimeOffroad": 1800}
+    await c.close()
+    stop.set()
+    await task
+  run(main())
+
+
+def test_mock_writes_command():
+  assert mock.writes_command("writes on") is True and mock.writes_command(" writes  off\n") is False
+  assert mock.writes_command("writes") is None and mock.writes_command("offroad") is None

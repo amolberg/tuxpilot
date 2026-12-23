@@ -273,16 +273,26 @@ Optional error fields: `retry_after_ms` (`auth_failed`, `pairing_invalid`, `auth
 `params.get`/`params.list` only know these keys; any other key gets `error not_allowed`. In v1 every entry has
 `writable: false`. `when` says when a v2 server would allow writing it (`live` = also onroad, `offroad` = parked only).
 
-| Key | Type | `when` |
-|---|---|---|
-| `LongitudinalPersonality` | int 0..2 | live |
-| `IsMetric` | bool | live |
-| `ShowDebugInfo` | bool | live |
-| `IsLdwEnabled` | bool | offroad |
-| `AlwaysOnDM` | bool | offroad |
-| `OpenpilotEnabledToggle` | bool | offroad |
-| `RecordFront` | bool | offroad |
-| `QuietMode` | bool | live |
+<!-- generated:params:begin -->
+| Key | Type / range | Unit | `when` | Locked by | Label |
+|---|---|---|---|---|---|
+| `LongitudinalPersonality` | int 0..2 |  | live |  | Driving personality (0 aggressive, 1 standard, 2 relaxed) |
+| `IsMetric` | bool |  | live |  | Use metric units |
+| `ShowDebugInfo` | bool |  | offroad |  | Show debug info (applies after a restart) |
+| `IsLdwEnabled` | bool |  | offroad |  | Lane departure warnings |
+| `AlwaysOnDM` | bool |  | offroad | `AlwaysOnDMLock` | Always-on driver monitoring |
+| `OpenpilotEnabledToggle` | bool |  | offroad |  | Enable openpilot |
+| `RecordFront` | bool |  | offroad | `RecordFrontLock` | Record driver camera |
+| `QuietMode` | bool |  | live |  | Quiet mode (mute engage/disengage sounds) |
+| `GreenLightAlert` | bool |  | live |  | Green light alert |
+| `LeadDepartAlert` | bool |  | live |  | Lead departure alert |
+| `BlinkerPauseLateralControl` | int 0..1 |  | offroad |  | Pause steering with the blinker at low speed (0 off, 1 on) |
+| `BlinkerMinLateralControlSpeed` | int 0..130 | speed (km/h when `IsMetric`, else mph) | offroad |  | Blinker pause below this speed |
+| `BlinkerLateralReengageDelay` | int 0..10 | s | offroad |  | Steering resumes this long after the blinker |
+| `RoadEdgeLaneChangeEnabled` | bool |  | offroad |  | Block lane changes toward a road edge |
+| `MaxTimeOffroad` | int 0..1800 | min | offroad |  | Shut down after this long parked (0 = never) |
+| `Mads` | bool |  | offroad | always (read-only) | MADS (lateral without cruise); change it on the comma |
+<!-- generated:params:end -->
 
 ## 6. Topics
 
@@ -624,14 +634,19 @@ The first observed state is not an event.
 | `unknown_topic` | - (connection stays open) | A `sub`/`unsub` named a topic that doesn't exist; the valid ones were applied. |
 | `rate_limited` | - (connection stays open) | More than 10 frames/s. After 3 of these within 10 s the connection is closed (4429). |
 | `not_allowed` | - (connection stays open) | Param key is not on the allowlist. |
-| `not_supported` | - (connection stays open) | Operation not supported by this server version (v1: every `params.set`). |
+| `not_supported` | - (connection stays open) | Operation not supported: `params.set` while `params.write` is not in `welcome.features` (v1.0 server, or "allow changes" is off on the comma). |
+| `not_writable_onroad` | - (connection stays open) | `params.set` of an `offroad` key while onroad (or while the onroad state is unknown). |
+| `locked` | - (connection stays open) | `params.set` of a key that is locked on the comma (or read-only over the bridge). |
+| `invalid_value` | - (connection stays open) | `params.set` value has the wrong type or is out of range (a bool is not an int). |
+| `write_failed` | - (connection stays open) | The value read back after the write differs from the requested one; `msg` says what was read. |
+| `write_rate_limited` | - (connection stays open) | More than 1 `params.set` per second from this client; `retry_after_ms` says when to retry. Not a strike toward closing. |
 | `timeout` | 4408 | No frame from the client for 15 s. |
 | `internal_error` | - (connection stays open) | Server bug; the request had no effect. |
 
 | Close code | Meaning |
 |---|---|
 | 1000 | normal closure |
-| 1001 | server shutting down (or bound address went away) |
+| 1001 | server shutting down, bound address went away, or "allow changes" was switched on the comma (reconnect) |
 | 1002 | WebSocket protocol error (unmasked frame, bad opcode, bad fragmentation, RSV bits, ...) |
 | 1003 | binary frame (only text frames are accepted) |
 | 1007 | text frame is not valid UTF-8 |

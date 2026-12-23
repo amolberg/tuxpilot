@@ -3,6 +3,7 @@
 topics.py + protocol.py.
 
   python -m tuxpilot.bridge.schema --write    # regenerate docs/tuxpilot/bridge/schema/v1.json + CONTRACT.md tables
+                                              (topics, params allowlist, errors)
   python -m tuxpilot.bridge.schema --check    # exit 1 if either is out of date (tests/test_schema.py does this too)
 """
 from __future__ import annotations
@@ -22,6 +23,8 @@ TABLES_BEGIN = "<!-- generated:topics:begin (python -m tuxpilot.bridge.schema --
 TABLES_END = "<!-- generated:topics:end -->"
 ERRORS_BEGIN = "<!-- generated:errors:begin -->"
 ERRORS_END = "<!-- generated:errors:end -->"
+PARAMS_BEGIN = "<!-- generated:params:begin -->"
+PARAMS_END = "<!-- generated:params:end -->"
 
 ID = {"type": ["integer", "string"], "maxLength": 64, "description": "Optional request id, echoed in the reply"}
 STR = {"type": "string"}
@@ -104,8 +107,10 @@ def build_schema() -> dict:
     "params.get": msg("params.get", {"keys": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"enum": allow}},
                                      "id": ID}, ["keys"], "Read allowlisted params."),
     "params.list": msg("params.list", {"id": ID}, [], "The allowlist with current values and writability."),
-    "params.set": msg("params.set", {"key": STR, "value": {}, "id": ID}, ["key", "value"],
-                      "v2 only. A v1 server always answers error `not_supported`."),
+    "params.set": msg("params.set", {"key": {"enum": allow}, "value": {"type": ["boolean", "integer"]}, "id": ID},
+                      ["key", "value"],
+                      ("v1.1: write one allowlisted param (only if `welcome.features` has `params.write`). Answered " +
+                       "with `result` {key, value read back} or an error. A v1.0 server always answers `not_supported`.")),
     "ping": msg("ping", {"id": ID}, [], "Liveness; send every 5 s. Answered with `pong`."),
   }
   client["pair"]["oneOf"] = [{"required": ["secret"]}, {"required": ["code"]}]
@@ -139,10 +144,16 @@ def build_schema() -> dict:
       {"type": "object", "propertyNames": {"enum": allow}, "additionalProperties": param_value},
       obj({"params": {"type": "array", "items": obj({
         "key": {"enum": allow}, "type": {"enum": ["bool", "int"]}, "when": {"enum": ["live", "offroad"]},
-        "label": STR, "value": param_value, "writable": {"type": "boolean"},
-        "min": {"type": "integer"}, "max": {"type": "integer"}},
+        "label": STR, "value": param_value,
+        "writable": {"type": "boolean", "description": "Can be written right now (v1.0: always false)"},
+        "reason": {"enum": list(P.REASONS), "description": "v1.1, only when writable is false: why"},
+        "min": {"type": "integer"}, "max": {"type": "integer"},
+        "unit": {"enum": list(P.UNITS), "description": "v1.1: min, s, or speed (km/h when IsMetric, else mph)"}},
         ["key", "type", "when", "label", "value", "writable"])}}),
-    ]}}, ["ok", "data"], "Successful reply to params.get ({key: value}) or params.list ({params: [...]})."),
+      obj({"key": {"enum": allow}, "value": {"type": ["boolean", "integer"],
+                                              "description": "Read back from Params after the write"}}),
+    ]}}, ["ok", "data"], ("Successful reply to params.get ({key: value}), params.list ({params: [...]}) or " +
+                          "params.set ({key, value}).")),
     "error": msg("error", {"id": ID, "code": {"enum": list(P.ERRORS)}, "msg": STR,
                            "retry_after_ms": {"type": "integer", "minimum": 0},
                            "supported": {"type": "array", "items": {"type": "integer"}},
@@ -229,6 +240,16 @@ def error_table() -> str:
   return "\n".join(out)
 
 
+def params_table() -> str:
+  units = {"min": "min", "s": "s", "speed": "speed (km/h when `IsMetric`, else mph)"}
+  out = ["| Key | Type / range | Unit | `when` | Locked by | Label |", "|---|---|---|---|---|---|"]
+  for key, p in P.PARAMS_ALLOWLIST.items():
+    rng = f"{p.type} {p.minimum}..{p.maximum}" if p.minimum is not None else p.type
+    lock = "always (read-only)" if p.read_only else (f"`{p.lock_key}`" if p.lock_key else "")
+    out.append(f"| `{key}` | {rng} | {units.get(p.unit or '', '')} | {p.when} | {lock} | {p.label} |")
+  return "\n".join(out)
+
+
 def _replace_block(text: str, begin: str, end: str, body: str) -> str:
   i, j = text.index(begin), text.index(end)
   return text[:i + len(begin)] + "\n" + body + "\n" + text[j:]
@@ -236,6 +257,7 @@ def _replace_block(text: str, begin: str, end: str, body: str) -> str:
 
 def contract_text(current: str) -> str:
   current = _replace_block(current, TABLES_BEGIN, TABLES_END, topic_tables())
+  current = _replace_block(current, PARAMS_BEGIN, PARAMS_END, params_table())
   return _replace_block(current, ERRORS_BEGIN, ERRORS_END, error_table())
 
 

@@ -159,6 +159,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"TuxBridgeInterface", {PERSISTENT, STRING, "wlan0"}},  // interface name or IPv4 address to bind
     {"TuxBridgePairing", {CLEAR_ON_MANAGER_START | DONT_LOG, JSON}},  // pending pairing (hashes + expiry)
     {"TuxBridgeTokens", {PERSISTENT | DONT_LOG, JSON}},  // paired head units (token hashes only)
+    {"TuxBridgeWrites", {PERSISTENT, BOOL, "0"}},  // v1.1: "allow changes" from the car screen (allowlisted settings)
 
     // TuxPilot: MADS v1 (proposal 0001), off by default. Read once per onroad start
     {"Mads", {PERSISTENT, BOOL, "0"}},
