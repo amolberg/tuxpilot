@@ -144,3 +144,15 @@ reconnect, read-back mismatch, v1.0 behaviour with writes off, every writable ke
     FakeParams didn't know the key at all. Nothing else changed in its key table (152 keys, compared).
 16. **The mock's `--params`** can't override values the app already wrote to `params.json`. That is intended (they
     persist), and `--reset-params` clears them.
+
+## Follow-up: PC render of the car screen page
+
+The statement above that the page has not been rendered is superseded. It was rendered at 536x240 with
+`comma-deps-raylib` (`RAYLIB_BACKEND=headless`) and stubbed `ui_state`/Params: main page, onroad (all entries disabled),
+pairing, paired, no network and "unpair all"; the pairing page closed itself when the car started. Fixed from it:
+- the `\u00b7` separator is not in the UI font and was drawn as `?`; it is gone,
+- the countdown, the address hint and the "no network" help were cut off; the countdown is now on the address card,
+- the address card is hidden unless there is a code.
+
+Still open: nothing was run on a device, and the QR code was not scanned. It fills the screen height without a quiet
+zone, and the navigation bar briefly covers its top edge. Pairing by the 6-digit code does not depend on it.

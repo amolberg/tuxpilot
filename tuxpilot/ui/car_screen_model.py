@@ -132,7 +132,7 @@ class PairingFlow:
   def _ready(self, left: float) -> PairingView:
     o = self.offer
     assert o is not None
-    return PairingView("ready", o.code_display, f"certificate {o.cert_check}  ·  {countdown(left)} left",
+    return PairingView("ready", o.code_display, f"certificate {o.cert_check}",
                        qr_text=o.qr_text, code=o.code_display, cert_check=o.cert_check,
                        address=f"{self.host}:{self.port}", seconds_left=max(0, int(left + 0.999)))
 

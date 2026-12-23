@@ -5,7 +5,7 @@ mici widgets: BigParamControl for the two switches (as in the driving/developer 
 widget and refresh pattern of the prime pairing page, and BigConfirmationDialog for "unpair all". Every entry is
 disabled onroad, and the pairing page closes itself when the car starts.
 
-NOT RENDERED YET: written against the widget APIs on PC without a UI build; check it on a comma four.
+NOT RUN ON A DEVICE YET: rendered on PC only (536x240, headless raylib, stubbed ui_state and Params); check it on a comma four.
 """
 import raylib_nb as rl
 from openpilot.common.params import Params
@@ -16,7 +16,7 @@ from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets.scroller import NavScroller
 
-from tuxpilot.ui.car_screen_model import ENABLED_KEY, CarScreenModel, PairingFlow, paired_text
+from tuxpilot.ui.car_screen_model import ENABLED_KEY, CarScreenModel, PairingFlow, countdown, paired_text
 from tuxpilot.bridge.protocol import WRITES_KEY
 
 REFRESH_S = 1.0  # paired count / switch states are re-read at most this often (Params reads, not every frame)
@@ -46,7 +46,7 @@ class CodeCard(GreyBigButton):
   """The 6-digit code, large (the head unit without a camera types it in)."""
 
   def _get_label_font_size(self):
-    return 64
+    return 64 if self.text[:1].isdigit() else 36  # status texts need the room for a two-line explanation
 
 
 class PairQR(QR):
@@ -81,6 +81,7 @@ class PairPage(NavScroller):
     self._qr.set_visible(lambda: bool(self._qr._text))
     self._code = CodeCard("", "")
     self._address = GreyBigButton("", "")
+    self._address.set_visible(lambda: self._state == "ready")
     self._new_code = BigButton("new code", "")
     self._new_code.set_click_callback(self._flow.restart)
     self._new_code.set_visible(lambda: self._state in ("expired", "cancelled", "no_cert", "paired"))
@@ -105,10 +106,7 @@ class PairPage(NavScroller):
     self._code.set_value(view.detail)
     if view.address:
       self._address.set_text("address")
-      self._address.set_value(f"{view.address}  ·  scan the QR code or type the code on the car screen")
-    else:
-      self._address.set_text("")
-      self._address.set_value(view.detail if view.state == "no_network" else "")
+      self._address.set_value(f"{view.address}\ncode valid for {countdown(view.seconds_left)}")
 
   def hide_event(self):
     super().hide_event()

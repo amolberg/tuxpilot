@@ -88,7 +88,7 @@ def test_ready_view_matches_the_pair_cli_payload(tmp_path):
   assert payload["v"] == 1 and payload["host"] == "127.0.0.1" and payload["port"] == 8473
   assert payload["cert_sha256"] == fp["cert_sha256"] and v.cert_check == short_fingerprint(fp["cert_sha256"])
   assert len(v.code) == 7 and v.code[3] == " " and (v.code[:3] + v.code[4:]).isdigit()
-  assert v.title == v.code and v.seconds_left == 120 and "2:00 left" in v.detail
+  assert v.title == v.code and v.seconds_left == 120 and v.cert_check in v.detail
   from tuxpilot.bridge.qr import matrix
   assert len(matrix(v.qr_text)) <= 97                                  # fits a QR code (version <= 20)
 
@@ -100,7 +100,7 @@ def test_countdown_and_expiry(tmp_path):
   secret = json.loads(flow.update().qr_text)["pairing_secret"]
   clock.t += 61
   v = flow.update()
-  assert v.state == "ready" and v.seconds_left == 59 and "0:59 left" in v.detail
+  assert v.state == "ready" and v.seconds_left == 59
   clock.t += 60
   v = flow.update()
   assert v.state == "expired"
@@ -237,7 +237,7 @@ def test_ui_layer_shape():
   assert src.count("offroad()") >= 2 and "entries_enabled(ui_state.started)" in src
   assert "if ui_state.started:" in src and "self._flow.close()" in src  # the pair page closes when driving
   assert "BigConfirmationDialog(" in src                                # unpair all needs a confirmation
-  assert "NOT RENDERED YET" in src
+  assert "NOT RUN ON A DEVICE YET" in src
 
 
 def test_settings_hook_next_to_about():

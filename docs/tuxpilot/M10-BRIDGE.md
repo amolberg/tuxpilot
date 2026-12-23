@@ -144,7 +144,8 @@ few times the PC figure, so the 3 % has to be measured on the device (below).
 - No mDNS: the app uses the host from the QR code (fallback `192.168.43.1`, the comma hotspot).
 - Code pairing has a trust-on-first-use gap for the certificate (CONTRACT.md 4.2); QR pairing doesn't. The car
   screen page shows the `XXXX XXXX` check for it.
-- The car screen page (v1.1) has not been rendered: its layout, font sizes and the QR size are unchecked.
+- The car screen page (v1.1) was rendered on PC only (536x240, headless raylib, stubbed `ui_state` and Params), not on a
+  device. Touch, swiping and scanning the QR code with a phone are unchecked.
 - Settings writes are logged (cloudlog), but there is no on-device history the app can show.
 - `car` only has `carState` fields until `tuxCarState` exists (SIGNALS.md). On the MG4 port `battery_level` is
   likely `null` (`fuelGauge` unset) and `cruise_enabled` was false while engaged in the recorded route.
